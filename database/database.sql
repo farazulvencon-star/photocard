@@ -151,6 +151,19 @@ CREATE TABLE IF NOT EXISTS `incoming` (
   KEY `status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- যোগাযোগ পেজ থেকে আসা বার্তা
+CREATE TABLE IF NOT EXISTS `messages` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NULL,
+  `name` VARCHAR(80) NOT NULL,
+  `contact` VARCHAR(120) NOT NULL,
+  `body` VARCHAR(2000) NOT NULL,
+  `seen` TINYINT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `seen` (`seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- শুরুর সেটিংস
 INSERT IGNORE INTO `settings` (`k`, `v`) VALUES
 ('site_name', 'ফটোকার্ড মেকার'),

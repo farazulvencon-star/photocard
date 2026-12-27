@@ -175,23 +175,25 @@ function grant(int $uid, string $plan, int $days, int $cards): void {
 }
 
 require __DIR__ . '/pay.php';
+require __DIR__ . '/parts.php';
 
 // ---------- পেজের খোলস ----------
 function v(string $f): string { return $f . '?v=' . (@filemtime(ROOT . '/' . $f) ?: 1); } // ফাইল বদলালে ব্রাউজার নতুনটি নেয়
 function head(string $title, array $css, string $desc = ''): void { ?><!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8"><title><?= e($title) ?></title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
+<html lang="bn"><head><meta charset="utf-8"><?php if (!empty($GLOBALS['BASE'])): ?><base href="<?= e($GLOBALS['BASE']) ?>"><?php endif ?><title><?= e($title) ?></title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
 <?php if ($desc): ?><meta name="description" content="<?= e($desc) ?>"><meta property="og:title" content="<?= e($title) ?>"><meta property="og:description" content="<?= e($desc) ?>"><meta property="og:type" content="website"><meta property="og:image" content="<?= e(site_url()) ?>/img/share.png">
-<?php endif ?><link rel="icon" href="<?= v('img/icon.svg') ?>" type="image/svg+xml"><link rel="stylesheet" href="<?= v('css/fonts.css') ?>"><link rel="stylesheet" href="<?= v('css/base.css') ?>"><?php foreach ($css as $c): ?><link rel="stylesheet" href="<?= v("css/$c.css") ?>"><?php endforeach ?></head>
+<?php endif ?><link rel="icon" href="<?= v('img/icon.svg') ?>" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.php"><script>/* স্প্ল্যাশ একবার ব্রাউজার খুললে একবারই */try{sessionStorage.seen?document.documentElement.classList.add('seen'):sessionStorage.seen=1}catch{document.documentElement.classList.add('seen')}</script><link rel="stylesheet" href="<?= v('css/fonts.css') ?>"><link rel="stylesheet" href="<?= v('css/base.css') ?>"><?php foreach ($css as $c): ?><link rel="stylesheet" href="<?= v("css/$c.css") ?>"><?php endforeach ?></head>
 <?php }
 /* সব পেজের একই মাথা। অ্যাডমিন প্যানেলের কোনো লিংক সাইটে দেখানো হয় না। */
-function site_header(string $on = ''): void { $u = me(); $L = ['index.php#templates' => 'টেমপ্লেট', 'index.php#price' => 'দাম', 'index.php#faq' => 'প্রশ্নোত্তর']; ?>
+function site_header(string $on = ''): void { $u = me(); $L = ['templates' => 'টেমপ্লেট', 'pricing' => 'দাম', 'help' => 'সাহায্য', 'about' => 'আমাদের সম্পর্কে', 'contact' => 'যোগাযোগ']; ?>
+<?php if ($on === 'home' || $on === 'card'): ?><div class="splash" aria-hidden="true"><svg viewBox="0 0 120 120" width="112" height="112"><defs><clipPath id="sc"><rect x="14" y="14" width="92" height="92" rx="16"/></clipPath></defs><rect class="s1" x="14" y="14" width="92" height="92" rx="16"/><g clip-path="url(#sc)"><circle class="s2" cx="44" cy="40" r="9"/><path class="s3" d="M8 78 38 54l16 13 26-29 34 36v40H8z"/><rect class="s4" x="14" y="76" width="92" height="30"/></g><path class="s5" d="M28 86h64"/><path class="s6" d="M28 96h40"/></svg><b><?= e(setting('site_name')) ?></b></div><?php endif ?>
 <?php if (setting('notice') !== ''): ?><p class="notice"><?= e(setting('notice')) ?></p><?php endif ?>
 <header class="top"><a class="brand" href="index.php"><img src="<?= v('img/icon.svg') ?>" width="30" height="30" alt=""><?= e(setting('site_name')) ?></a>
-<nav class="links" aria-label="সাইটের অংশ"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>"><?= $t ?></a><?php endforeach ?></nav>
-<div class="me"><?php if ($u): ?><a id="mine" href="account.php"<?= $on === 'account' ? ' aria-current="page"' : '' ?>>আমার অ্যাকাউন্ট</a><?php if ($on === 'account'): ?><form method="post" action="logout.php"><?= csrf_field() ?><button class="plain">লগআউট</button></form><?php endif; if ($on !== 'card'): ?><a class="go" href="card.php">কার্ড বানান</a><?php endif; else: ?><a href="login.php"<?= $on === 'login' ? ' aria-current="page"' : '' ?>>লগইন</a><?php if (setting('signup') === '1'): ?><a class="go" href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?></div></header>
+<nav class="links" aria-label="সাইটের অংশ"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>.php"<?= $on === $h ? ' aria-current="page"' : '' ?>><?= $t ?></a><?php endforeach ?></nav>
+<div class="me"><?php if ($u): ?><a id="mine" href="account.php"<?= $on === 'account' ? ' aria-current="page"' : '' ?>>আমার অ্যাকাউন্ট</a><?php if ($on === 'account'): ?><form method="post" action="logout.php"><?= csrf_field() ?><button class="plain">লগআউট</button></form><?php endif; if ($on !== 'card'): ?><a class="go" href="card.php">কার্ড বানান</a><?php endif; else: ?><a href="login.php"<?= $on === 'login' ? ' aria-current="page"' : '' ?>>লগইন</a><?php if (setting('signup') === '1'): ?><a class="go" href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?><details class="menu"><summary aria-label="মেনু"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="মেনু"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>.php"><?= $t ?></a><?php endforeach ?></nav></details></div></header>
 <?php }
 function site_footer(): void { ?><footer class="foot"><div><b><?= e(setting('site_name')) ?></b><p>সাংবাদিক ও সংবাদমাধ্যমের ফটোকার্ড বানানোর সাইট।</p></div>
-<nav aria-label="আরও"><a href="card.php">কার্ড বানান</a><a href="index.php#templates">টেমপ্লেট</a><a href="index.php#price">দাম</a><a href="index.php#faq">প্রশ্নোত্তর</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
+<nav aria-label="আরও"><a href="card.php">কার্ড বানান</a><a href="templates.php">টেমপ্লেট</a><a href="pricing.php">দাম</a><a href="help.php">সাহায্য</a><a href="about.php">আমাদের সম্পর্কে</a><a href="contact.php">যোগাযোগ</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
 <?php if (setting('contact')): ?><p>যোগাযোগ<br><b><?= e(setting('contact')) ?></b></p><?php endif ?></footer><?php }
 function page_top(string $title, string $h1 = '', string $on = ''): void {
   $f = flash(); head($title . ' | ' . setting('site_name'), ['account']); echo '<body>'; site_header($on); ?>

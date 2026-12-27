@@ -1,6 +1,7 @@
 Options -Indexes
 RedirectMatch 404 (^|/)(\.git|README\.md$)
 DirectoryIndex index.php
+ErrorDocument 404 /404.php
 AddType font/woff2 .woff2
 AddType application/vnd.android.package-archive .apk
 AddDefaultCharset UTF-8

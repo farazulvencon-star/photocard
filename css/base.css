@@ -17,3 +17,15 @@ h1,h2,h3{font-weight:600;line-height:1.25;margin:0;text-wrap:balance}p{margin:0 
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 48px;padding:36px clamp(16px,5vw,72px) 44px;border-top:1px solid var(--hair);color:var(--soft);font-size:16px}.foot b{color:var(--ink)}.foot p{margin:0}.foot nav{display:flex;flex-wrap:wrap;gap:0 24px}.foot a{color:var(--soft);line-height:44px;text-decoration:none}.foot a:hover{color:var(--act)}
 @media(max-width:430px){.brand img{display:none}}
 @media(max-width:760px){.links{display:none}.top{gap:8px 14px}.brand{font-size:17px;white-space:nowrap}.me{gap:4px 14px;font-size:16px}.go,.me .go{padding:0 13px}}
+.links [aria-current]{color:var(--act)}
+.menu{display:none;position:relative}.menu summary{list-style:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center}.menu summary::-webkit-details-marker{display:none}.menu nav{position:absolute;right:0;top:50px;z-index:20;background:#fff;border:1px solid var(--hair);border-radius:12px;box-shadow:0 10px 30px #22323a26;padding:8px 20px;min-width:210px}.menu nav a{display:block;line-height:48px;border-bottom:1px solid var(--hair)}.menu nav a:last-child{border:0}
+.app .top{position:relative;z-index:6}
+@media(max-width:960px){.links{display:none}.menu{display:block}}
+@media(max-width:430px){.me{gap:4px 10px}.top{padding-right:8px}.me .go{font-size:15px;padding:0 11px}}
+/* স্প্ল্যাশ: নিজে থেকেই মিলিয়ে যায়, JavaScript না চললেও আটকায় না */
+.splash{position:fixed;inset:0;z-index:50;background:#fff;display:grid;place-content:center;justify-items:center;gap:18px;animation:away .45s 1.35s ease-in forwards}.seen .splash{display:none}
+.splash b{font-size:24px;font-weight:500;animation:up .5s .55s ease-out both}
+.splash .s1{fill:#8fd0dc;transform-origin:60px 60px;animation:pop .45s ease-out both}.splash .s2{fill:#fff;animation:up .45s .25s ease-out both}.splash .s3{fill:#0b7285;animation:rise .55s .2s ease-out both}.splash .s4{fill:#095c6b;animation:rise .45s .5s ease-out both}
+.splash .s5,.splash .s6{stroke:#fff;stroke-width:4.5;stroke-linecap:round;fill:none;stroke-dasharray:70;animation:line .4s .8s ease-out both}.splash .s6{animation-delay:.95s}
+@keyframes away{to{opacity:0;visibility:hidden}}@keyframes pop{from{transform:scale(.7);opacity:0}}@keyframes up{from{transform:translateY(14px);opacity:0}}@keyframes rise{from{transform:translateY(70px)}}@keyframes line{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.splash{display:none}}

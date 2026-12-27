@@ -39,6 +39,8 @@ elseif ($do === 'dev_add') {
 elseif ($do === 'dev_del') { q('DELETE FROM devices WHERE id = ?', [(int)post('id')]); logit('ফোন সরানো'); flash('ফোনটি সরানো হয়েছে, সেটি আর SMS পাঠাতে পারবে না।'); }
 elseif ($do === 'sms_close') { q("UPDATE incoming SET status = 'closed' WHERE id = ? AND status <> 'matched'", [(int)post('id')]); logit('SMS দেখা হয়েছে: ' . (int)post('id')); }
 elseif ($do === 'sms_test') { $_SESSION['smstest'] = [post('from', 40), post('body', 1000)]; $back .= '#test'; }
+elseif ($do === 'msg_seen') { q('UPDATE messages SET seen = 1 WHERE id = ?', [(int)post('id')]); }
+elseif ($do === 'msg_del') { q('DELETE FROM messages WHERE id = ?', [(int)post('id')]); logit('বার্তা মুছেছেন'); flash('বার্তা মোছা হয়েছে।'); }
 elseif ($do === 'site') { save_setting('site_name', post('site_name', 60) ?: DEFAULTS['site_name']); save_setting('notice', post('notice', 300)); save_setting('contact', post('contact', 120)); save_setting('signup', isset($_POST['signup']) ? '1' : '0'); save_setting('signup_per_ip', (string)post_int('signup_per_ip', 0, 10000)); logit('সাইটের সেটিংস বদল'); flash('সাইটের সেটিংস সেভ হয়েছে।'); }
 elseif ($T && $do === 'limit') { $v = post('free_limit', 10); q('UPDATE users SET free_limit = ?, note = ? WHERE id = ?', [$v === '' ? null : post_int('free_limit', 0, 100000), post('note', 500), $uid]); logit("ফ্রি সীমা বদল: $who, " . ($v === '' ? 'সাধারণ' : $v)); flash('সেভ হয়েছে।'); }
 elseif ($T && $do === 'bonus') { $n = post_int('n', -100000, 100000); q('UPDATE users SET bonus = GREATEST(0, bonus + ?) WHERE id = ?', [$n, $uid]); logit("বাড়তি কার্ড $n: $who"); flash('বাড়তি কার্ড হালনাগাদ হয়েছে।'); }

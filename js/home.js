@@ -10,13 +10,17 @@
     { title: 'বর্ষা এলেই নদীতে ফেরে *রঙিন পালের নৌকা*', tag: 'ফিচার', p: 'river' }];
   const COL = [['#b80f27', '#ffd42e'], ['#0b4ea2', '#ffcf33'], ['#0a6b4b', '#ffe04a'], ['#00707f', '#ffd166'], ['#e2570b', '#fff0a6'], ['#5b1a78', '#ffc93c']];
   const QUOTE = 'সূর্যমুখী চাষে এবার *তিন গুণ লাভ* হয়েছে, আগামী বছর আরও জমিতে করব';
+  let size = 1080;
   function draw(k, i) {
     const t = TEMPLATES.find(t => t.id === k.dataset.t); if (!t) return;
-    const H = +k.dataset.h || 1080, w = 600, n = NEWS[(+k.dataset.n || i) % 4], [primary, accent] = COL[(+k.dataset.c || i) % 6];
+    const H = +k.dataset.h || size, w = 600, n = NEWS[(+k.dataset.n || i) % 4], [primary, accent] = COL[(+k.dataset.c || i) % 6];
     k.width = w; k.height = Math.round(H * w / 1080); const c = k.getContext('2d'); c.scale(w / 1080, w / 1080);
     const own = t.person || t.number; t.draw(c, { ...base, ...n, primary, accent, title: t.person ? QUOTE : n.title, tag: t.number ? 'কৃষি' : n.tag, ...(own ? { title: t.person ? QUOTE : NEWS[0].title } : {}), photo: photo(own ? 'field' : n.p), photo2: photo('river') }, 1080, H);
   }
   await Promise.allSettled([600, 700].flatMap(w => ['Anek Bangla', 'Noto Serif Bengali'].map(f => document.fonts.load(`${w} 40px "${f}"`, 'অক্ষর Ab1'))));
   const all = [...document.querySelectorAll('canvas[data-t]')], io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); draw(e.target, all.indexOf(e.target)); } }), { rootMargin: '300px' });
   all.forEach(k => io.observe(k));
+  // টেমপ্লেট পেজে মাপ বদলানো
+  const sw = [...document.querySelectorAll('[data-size]')];
+  sw.forEach(b => b.onclick = () => { size = +b.dataset.size; sw.forEach(x => x.setAttribute('aria-pressed', x === b)); all.forEach(k => { k.style.aspectRatio = `1080/${size}`; io.unobserve(k); io.observe(k); }); });
 })();

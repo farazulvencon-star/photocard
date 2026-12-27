@@ -25,6 +25,10 @@
 
 SMS-এর গঠন বদলালে `inc/pay.php`-এর `parse_sms()` বদলাতে হবে।
 
+## GitHub থেকে ডিপ্লয়
+
+hPanel-এ **PHP/HTML website** বাছুন (Node.js Web app নয়), তারপর Advanced > GIT থেকে এই রিপোর `main` শাখা `public_html`-এ দিন। ডেটাবেজের তথ্য `public_html`-এর এক ধাপ বাইরে `photocard-config.php`-তে থাকে, তাই নতুন ডিপ্লয়ে মোছে না।
+
 ## ডেটাবেজের টেবিল
 
 | টেবিল | কী থাকে |
@@ -46,6 +50,6 @@ SMS-এর গঠন বদলালে `inc/pay.php`-এর `parse_sms()` ব�
 - `api.php` কার্ডের অনুমতি ও তথ্য সেভ, `inc/lib.php` মূল কোড
 - `js/templates-fb.js`, `js/templates.js` টেমপ্লেট; নতুন যোগ করলে অ্যাডমিনে নিজে থেকেই আসে
 
-`inc/config.php`-এ ডেটাবেজের পাসওয়ার্ড থাকে, তাই `.gitignore` একে GitHub থেকে বাদ রাখে। নমুনা: `inc/config.sample.php`।
+`photocard-config.php` বা `inc/config.php`-এ ডেটাবেজের পাসওয়ার্ড থাকে, তাই `.gitignore` এদের GitHub থেকে বাদ রাখে। নমুনা: `inc/config.sample.php`।
 
 ফন্ট: SIL Open Font License (`fonts/`)। QR: qrcode-generator, Kazuhiko Arase (MIT)।

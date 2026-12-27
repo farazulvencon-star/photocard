@@ -6,8 +6,8 @@ ini_set('display_errors', '0');
 mb_internal_encoding('UTF-8');
 define('ROOT', dirname(__DIR__));
 
-$cfgFile = __DIR__ . '/config.php';
-if (!is_file($cfgFile)) { header('Location: ' . (defined('IN_ADMIN') ? '../' : '') . 'install.php'); exit; }
+$cfgFile = ''; foreach (require __DIR__ . '/where.php' as $f) if (@is_file($f)) { $cfgFile = $f; break; }
+if (!$cfgFile) { header('Location: ' . (defined('IN_ADMIN') ? '../' : '') . 'install.php'); exit; }
 $CFG = require $cfgFile;
 
 set_exception_handler(function (Throwable $e) {

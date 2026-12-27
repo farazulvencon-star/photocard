@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app">পেমেন্ট অ্যাপ</string>
+  <color name="yellow">#ffcb2e</color>
+  <style name="App" parent="@android:style/Theme.Material.Light">
+    <item name="android:colorPrimary">@color/yellow</item>
+    <item name="android:colorPrimaryDark">#e0ac00</item>
+    <item name="android:colorAccent">#c4122b</item>
+  </style>
+</resources>

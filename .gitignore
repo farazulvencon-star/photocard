@@ -1,0 +1,15 @@
+# গোপন তথ্য কখনো GitHub-এ যাবে না
+inc/config.php
+error_log
+*.log
+.DS_Store
+Thumbs.db
+*.zip
+/backup/
+# অ্যাপের সই করার চাবি
+*.keystore
+*.jks
+keystore.txt
+
+/android/out/
+/keys/

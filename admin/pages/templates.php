@@ -1,0 +1,3 @@
+<?php if (!defined('IN_ADMIN')) exit;
+?><h1>টেমপ্লেট</h1><p class="note">কোন টেমপ্লেট সবার জন্য, কোনটি শুধু প্রিমিয়ামের, আর কোনটি বন্ধ থাকবে ঠিক করুন।</p>
+<form method="post"><?= csrf_field() ?><ul class="list tplrules"><?php foreach (templates() as $id => $n): $r = tpl_rule($id); ?><li><b><?= e($n) ?></b><div class="seg" role="group" aria-label="<?= e($n) ?>"><?php foreach (['all' => 'সবাই', 'premium' => 'প্রিমিয়াম', 'off' => 'বন্ধ'] as $k => $t): ?><label><input type="radio" name="t[<?= e($id) ?>]" value="<?= $k ?>"<?= $r === $k ? ' checked' : '' ?>><span><?= $t ?></span></label><?php endforeach ?></div></li><?php endforeach ?></ul><button class="main" name="do" value="templates">টেমপ্লেটের নিয়ম সেভ করুন</button></form>

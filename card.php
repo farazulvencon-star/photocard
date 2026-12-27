@@ -16,9 +16,8 @@ head('কার্ড বানান | ' . setting('site_name'), ['style']);
   </section>
 
   <section class="picker" aria-labelledby="tplh">
-    <h2 id="tplh">ফেসবুক নিউজ স্টাইল</h2>
-    <div class="tpls" id="tplsfb"></div>
-    <h2>আরও টেমপ্লেট</h2>
+    <h2 id="tplh">টেমপ্লেট</h2>
+    <div class="chips" id="cats" role="group" aria-label="বিভাগ"></div>
     <div class="tpls" id="tpls"></div>
   </section>
 
@@ -92,6 +91,7 @@ head('কার্ড বানান | ' . setting('site_name'), ['style']);
 <script src="<?= v('js/engine.js') ?>"></script>
 <script src="<?= v('js/templates.js') ?>"></script>
 <script src="<?= v('js/templates-fb.js') ?>"></script>
+<script src="<?= v('js/templates-more.js') ?>"></script>
 <script src="<?= v('js/samples.js') ?>"></script>
 <script>window.CARD_ME = <?= json_encode($me, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;</script>
 <script src="<?= v('js/gate.js') ?>"></script>

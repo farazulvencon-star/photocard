@@ -35,7 +35,7 @@ const FB_TEMPLATES = (() => {
   const day = S => S.showDate ? E.bnDate(S.date) : '';
 
   return [
-    { id: 'fade', name: 'সাদায় মেশানো', cta: true, draw(c, S, W, H) {
+    { id: 'fade', name: 'সাদায় মেশানো', cat: 'fb', cta: true, draw(c, S, W, H) {
       const paper = '#f1f1ee', ph = Math.round(H * .55), red = E.readable(S.primary, paper, 4);
       c.fillStyle = paper; c.fillRect(0, 0, W, H);
       E.photo(c, S.photo, 0, 0, W, ph);
@@ -53,7 +53,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'dark', name: 'গাঢ়ে মেশানো', cta: true, draw(c, S, W, H) {
+    { id: 'dark', name: 'গাঢ়ে মেশানো', cat: 'fb', cta: true, draw(c, S, W, H) {
       const bg = E.mix(S.primary, '#060912', .84), ph = Math.round(H * .64), ly = Math.round(H * .585);
       c.fillStyle = bg; c.fillRect(0, 0, W, H);
       E.photo(c, S.photo, 0, 0, W, ph);
@@ -70,7 +70,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'tvbar', name: 'টিভি বার', draw(c, S, W, H) {
+    { id: 'tvbar', name: 'টিভি বার', cat: 'fb', draw(c, S, W, H) {
       const q = E.hasQR(S), fh = q ? 168 : 66, y = Math.round(H * (H > W * 1.5 ? .68 : q ? .56 : .64)), ink = E.on(S.primary);
       E.photo(c, S.photo, 0, 0, W, y); bar(c, 0, y, W, H - y, S.primary);
       if (S.tag) E.chip(c, S.tag, P, 40, 54, S.accent);
@@ -85,7 +85,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'tvmid', name: 'টিভি মাঝখানে', cta: true, draw(c, S, W, H) {
+    { id: 'tvmid', name: 'টিভি মাঝখানে', cat: 'fb', cta: true, draw(c, S, W, H) {
       const q = E.hasQR(S), fh = q ? 168 : 64, y = Math.round(H * (H > W * 1.5 ? .68 : q ? .56 : .63)), ink = E.on(S.primary);
       E.photo(c, S.photo, 0, 0, W, y); bar(c, 0, y, W, H - y, S.primary);
       E.logo(c, S, 34, 30, 88, { plate: true });
@@ -102,7 +102,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'seal', name: 'গোল লোগো', draw(c, S, W, H) {
+    { id: 'seal', name: 'গোল লোগো', cat: 'fb', draw(c, S, W, H) {
       const bg = '#ededeb', q = E.hasQR(S), fh = E.footH(S), y = Math.round(H * (H > W * 1.5 ? .64 : q ? .54 : .6)), r = 66;
       E.photo(c, S.photo, 0, 0, W, y); E.shade(c, 0, y - 190, W, 190, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.6)']]);
       c.fillStyle = bg; c.fillRect(0, y, W, H - y);
@@ -117,7 +117,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'feature', name: 'ফিচার', draw(c, S, W, H) {
+    { id: 'feature', name: 'ফিচার', cat: 'fb', draw(c, S, W, H) {
       const bg = E.mix(S.primary, '#ffffff', .89), fh = E.footH(S), col = E.readable(S.primary, bg, 4.5), m = 84;
       c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = E.mix(S.primary, '#ffffff', .82);
       c.beginPath(); c.ellipse(W * .12, H * .2, 330, 210, -.5, 0, 7); c.fill(); c.beginPath(); c.ellipse(W * .95, H * .66, 380, 260, .5, 0, 7); c.fill();
@@ -132,7 +132,7 @@ const FB_TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'saycol', name: 'উক্তি পাশে', person: true, draw(c, S, W, H) {
+    { id: 'saycol', name: 'উক্তি পাশে', cat: 'quote', person: true, draw(c, S, W, H) {
       const q = E.hasQR(S), w = Math.round(W * .55), ink = E.on(S.primary), hot = E.readable(S.accent, S.primary), tw = w - 48 - 40;
       E.photo(c, S.photo, w, 0, W - w, H); bar(c, 0, 0, w, H, S.primary); c.fillStyle = S.accent; c.fillRect(w - 4, 0, 8, H);
       E.credit(c, S, W - 24, H - 32, 'right', W - w - 50);
@@ -146,7 +146,7 @@ const FB_TEMPLATES = (() => {
       return t.clipped;
     } },
 
-    { id: 'saybar', name: 'উক্তি নিচে', person: true, draw(c, S, W, H) {
+    { id: 'saybar', name: 'উক্তি নিচে', cat: 'quote', person: true, draw(c, S, W, H) {
       const paper = '#ffffff', q = E.hasQR(S), red = E.readable(S.primary, paper, 4);
       const who = S.person || S.role, bh = who ? 112 : 0, foot = q ? 168 : 72, x = P + 110, tw = W - x - P;
       const t = head(c, S, { w: tw, h: H * .3, max: 74, lh: 1.32 }), by = H - foot - bh, ty = by - t.h - 26, ph = Math.min(H, ty + 70);

@@ -13,7 +13,7 @@
   let size = 1080;
   function draw(k, i) {
     const t = TEMPLATES.find(t => t.id === k.dataset.t); if (!t) return;
-    const H = +k.dataset.h || size, w = 600, n = NEWS[(+k.dataset.n || i) % 4], [primary, accent] = COL[(+k.dataset.c || i) % 6];
+    const H = +k.dataset.h || size, w = Math.min(k.dataset.h || k.closest('.fan,.mapc') ? 600 : 420, Math.ceil(k.clientWidth * Math.min(2, devicePixelRatio)) || 420), n = NEWS[(+k.dataset.n || i) % 4], [primary, accent] = COL[(+k.dataset.c || i) % 6];
     k.width = w; k.height = Math.round(H * w / 1080); const c = k.getContext('2d'); c.scale(w / 1080, w / 1080);
     const own = t.person || t.number; t.draw(c, { ...base, ...n, primary, accent, title: t.person ? QUOTE : n.title, tag: t.number ? 'কৃষি' : n.tag, ...(own ? { title: t.person ? QUOTE : NEWS[0].title } : {}), photo: photo(own ? 'field' : n.p), photo2: photo('river') }, 1080, H);
   }
@@ -21,6 +21,9 @@
   const all = [...document.querySelectorAll('canvas[data-t]')], io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); draw(e.target, all.indexOf(e.target)); } }), { rootMargin: '300px' });
   all.forEach(k => io.observe(k));
   // টেমপ্লেট পেজে মাপ বদলানো
+  // বিভাগ বাছাই
+  const fl = [...document.querySelectorAll('[data-filter]')];
+  fl.forEach(b => b.onclick = () => { fl.forEach(x => x.setAttribute('aria-pressed', x === b)); document.querySelectorAll('.gal [data-cat]').forEach(a => a.hidden = !!b.dataset.filter && a.dataset.cat !== b.dataset.filter); });
   const sw = [...document.querySelectorAll('[data-size]')];
   sw.forEach(b => b.onclick = () => { size = +b.dataset.size; sw.forEach(x => x.setAttribute('aria-pressed', x === b)); all.forEach(k => { k.style.aspectRatio = `1080/${size}`; io.unobserve(k); io.observe(k); }); });
 })();

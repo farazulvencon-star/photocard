@@ -23,3 +23,4 @@
 .last .sub{margin-inline:auto}.last .cta{justify-content:center}
 .talk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,6vw,90px)}.talk label{display:block;font-weight:500;margin:14px 0 4px}.talk input,.talk textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;padding:10px 13px;font-size:16px}.talk button{border:0;margin-top:18px;cursor:pointer;min-height:48px}.talk aside h2{font-size:19px;margin:0 0 6px}.talk aside p{margin-bottom:26px;line-height:2}.trap{position:absolute;left:-9999px}.err{background:#fcedef;color:#8f1a2a;padding:11px 15px;border-radius:8px}.sent{background:#e7f5ee;border-radius:14px;padding:32px;align-self:start}.sent p{margin:8px 0 18px}
 @media(max-width:860px){.parts,.story,.talk{grid-template-columns:minmax(0,1fr)}}
+.sec .chips{margin-bottom:26px;flex-wrap:wrap}

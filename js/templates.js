@@ -17,7 +17,7 @@ const TEMPLATES = (() => {
   }
 
   return [
-    { id: 'panel', name: 'রঙিন প্যানেল', draw(c, S, W, H) {
+    { id: 'panel', name: 'রঙিন প্যানেল', cat: 'news', draw(c, S, W, H) {
       const fh = E.footH(S), ph = Math.round(H * (H > W * 1.5 ? .6 : .55)), bg = S.primary, ink = E.on(bg);
       E.photo(c, S.photo, 0, 0, W, ph);
       c.fillStyle = bg; c.fillRect(0, ph, W, H - ph);
@@ -30,7 +30,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'full', name: 'পুরো ছবি', draw(c, S, W, H) {
+    { id: 'full', name: 'পুরো ছবি', cat: 'news', draw(c, S, W, H) {
       E.photo(c, S.photo, 0, 0, W, H);
       E.shade(c, 0, 0, W, 240, [[0, 'rgba(0,0,0,.5)'], [1, 'rgba(0,0,0,0)']]);
       const fh = E.footH(S), b = block(c, S, W - P * 2, H * .4, 96), y = H - fh - 26 - b.h, tag = S.tag ? 82 : 0;
@@ -44,7 +44,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'breaking', name: 'ব্রেকিং', draw(c, S, W, H) {
+    { id: 'breaking', name: 'ব্রেকিং', cat: 'breaking', draw(c, S, W, H) {
       const bg = S.primary, ink = E.on(bg), fh = E.footH(S), cut = Math.round(H * .53), sl = 90;
       c.fillStyle = bg; c.fillRect(0, 0, W, H);
       E.photo(c, S.photo, 0, cut - sl, W, H - fh - cut + sl);
@@ -62,7 +62,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'quote', name: 'উক্তি', person: true, draw(c, S, W, H) {
+    { id: 'quote', name: 'উক্তি', cat: 'quote', person: true, draw(c, S, W, H) {
       const fh = E.footH(S), tall = H > W * 1.5, bg = E.mix(S.primary, '#ffffff', .91), ink = '#171717';
       const mark = E.readable(S.primary, bg);
       c.fillStyle = bg; c.fillRect(0, 0, W, H);
@@ -84,7 +84,7 @@ const TEMPLATES = (() => {
       return t.clipped;
     } },
 
-    { id: 'paper', name: 'পত্রিকার পাতা', draw(c, S, W, H) {
+    { id: 'paper', name: 'পত্রিকার পাতা', cat: 'feature', draw(c, S, W, H) {
       const ink = '#161616', fh = E.footH(S); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
       E.logo(c, S, W / 2, 34, 104, { anchor: 'center', maxW: 620 });
       c.fillStyle = ink; c.fillRect(P, 154, W - P * 2, 5); c.fillRect(P, 212, W - P * 2, 2);
@@ -98,7 +98,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'duo', name: 'দুই ছবি', second: true, draw(c, S, W, H) {
+    { id: 'duo', name: 'দুই ছবি', cat: 'duo', second: true, draw(c, S, W, H) {
       const fh = E.footH(S), ph = Math.round(H * .56), sl = 46, m = W / 2;
       c.save(); c.beginPath(); c.moveTo(0, 0); c.lineTo(m + sl, 0); c.lineTo(m - sl, ph); c.lineTo(0, ph); c.clip(); E.photo(c, S.photo, 0, 0, m + sl, ph, 'প্রথম ছবি'); c.restore();
       c.save(); c.beginPath(); c.moveTo(m + sl, 0); c.lineTo(W, 0); c.lineTo(W, ph); c.lineTo(m - sl, ph); c.clip(); E.photo(c, S.photo2, m - sl, 0, W - m + sl, ph, 'দ্বিতীয় ছবি'); c.restore();
@@ -114,7 +114,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'number', name: 'বড় সংখ্যা', number: true, draw(c, S, W, H) {
+    { id: 'number', name: 'বড় সংখ্যা', cat: 'number', number: true, draw(c, S, W, H) {
       const bg = E.mix(S.primary, '#000000', .2), ink = E.on(bg), fh = E.footH(S), ph = Math.round(H * .36), hot = E.readable(S.accent, bg);
       c.fillStyle = bg; c.fillRect(0, 0, W, H);
       E.logo(c, S, W - P, 44, 92, { anchor: 'right', plate: true });
@@ -129,7 +129,7 @@ const TEMPLATES = (() => {
       return bad;
     } },
 
-    { id: 'strips', name: 'ফিতা শিরোনাম', draw(c, S, W, H) {
+    { id: 'strips', name: 'ফিতা শিরোনাম', cat: 'news', draw(c, S, W, H) {
       E.photo(c, S.photo, 0, 0, W, H);
       const fh = E.footH(S), t = head(c, S, { w: W - P * 2 - 80, h: H * .42, max: 80, lh: 1.56 }), n = t.lines.length;
       const sub = S.sub ? E.fit(c, S.sub, { fam: 'Anek Bangla', weight: 600, w: W - P * 2 - 80, h: 110, max: 34, min: 24, lh: 1.4 }) : null;
@@ -150,7 +150,7 @@ const TEMPLATES = (() => {
       return t.clipped || (sub && sub.clipped);
     } },
 
-    { id: 'text', name: 'শুধু লেখা', nophoto: true, draw(c, S, W, H) {
+    { id: 'text', name: 'শুধু লেখা', cat: 'text', nophoto: true, draw(c, S, W, H) {
       const bg = S.primary, ink = E.on(bg), fh = E.footH(S), m = 34;
       c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff'; c.fillRect(m, 118, W - m * 2, H - fh - 118 - 14);
       c.fillStyle = E.mix(bg, '#ffffff', .93); for (let i = 0; i < 9; i++) c.fillRect(m, 118 + (H - fh - 132) * (i * 2 + 1) / 19, W - m * 2, (H - fh - 132) / 19);

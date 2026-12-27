@@ -42,15 +42,20 @@ function paint(clean) {
   if (!clean && gate?.mark(S.tpl)) stamp(W, H);
   card.setAttribute('aria-label', 'ফটোকার্ড: ' + S.title.replace(/\*/g, ''));
 }
-let thumbT, frame;
-function thumbs() {
-  const [, W, H] = SIZES[S.size];
-  for (const b of document.querySelectorAll('.tpls button')) {
-    const k = b.firstChild, t = TEMPLATES.find(e => e.id === b.dataset.id), r = 260 / W;
-    k.width = 260; k.height = Math.round(H * r); const c = k.getContext('2d'); c.scale(r, r);
-    t.draw(c, { ...view(t), photo: S.photo && { ...S.photo }, photo2: S.photo2 && { ...S.photo2 } }, W, H);
-  }
+let thumbT, frame, drawing;
+// শতাধিক টেমপ্লেট, তাই শুধু চোখে পড়া ছোট ছবিগুলোই আঁকা হয়, তাও অল্প অল্প করে
+const seen = new Set(), stale = new Set();
+function drawThumb(b) {
+  const [, W, H] = SIZES[S.size], k = b.firstChild, t = TEMPLATES.find(e => e.id === b.dataset.id), r = 220 / W;
+  k.width = 220; k.height = Math.round(H * r); const c = k.getContext('2d'); c.scale(r, r);
+  t.draw(c, { ...view(t), photo: S.photo && { ...S.photo }, photo2: S.photo2 && { ...S.photo2 } }, W, H);
 }
+function drain() {
+  if (drawing) return;
+  drawing = requestAnimationFrame(() => { drawing = 0; const t0 = performance.now(); for (const b of seen) if (stale.delete(b)) { drawThumb(b); if (performance.now() - t0 > 12) return drain(); } });
+}
+const eye = new IntersectionObserver(es => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); drain(); }, { rootMargin: '150px' });
+function thumbs() { for (const b of $('tpls').children) stale.add(b); drain(); }
 function render(later = true) {
   if (!frame) frame = requestAnimationFrame(() => { frame = 0; paint(); });
   clearTimeout(thumbT); thumbT = setTimeout(() => { thumbs(); if (later) save(); }, 260);
@@ -112,7 +117,7 @@ function sync() {
 }
 function marks() {
   const t = tpl(), press = (box, fn) => [...$(box).children].forEach((b, i) => b.setAttribute('aria-pressed', !!fn(b, i)));
-  for (const g of ['tplsfb', 'tpls']) press(g, b => b.dataset.id === S.tpl);
+  press('tpls', b => b.dataset.id === S.tpl);
   if (S.sample) $('title').value = view(t).title;
   press('sizes', (b, i) => i === S.size);
   press('pal', (b, i) => PAL[i][0] === S.primary && PAL[i][1] === S.accent); press('fonts', (b, i) => FONTS[i][0] === S.font);
@@ -135,7 +140,9 @@ for (const b of document.querySelectorAll('.ftabs button')) b.onclick = () => { 
 const btn = (label, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = on; return b; };
 const pickd = fn => () => { fn(); marks(); render(); };
 SIZES.forEach(([n], i) => $('sizes').append(btn(n, pickd(() => S.size = i))));
-TEMPLATES.forEach(t => { const b = btn(t.name, pickd(() => S.tpl = t.id)); b.dataset.id = t.id; b.prepend(document.createElement('canvas')); if (gate?.locked(t.id)) b.insertAdjacentHTML('beforeend', '<em>প্রিমিয়াম</em>'); $(t.fb ? 'tplsfb' : 'tpls').append(b); });
+TEMPLATES.forEach(t => { const b = btn(t.name, pickd(() => S.tpl = t.id)); b.dataset.id = t.id; b.prepend(document.createElement('canvas')); if (gate?.locked(t.id)) b.insertAdjacentHTML('beforeend', '<em>প্রিমিয়াম</em>'); b.dataset.cat = t.cat; $('tpls').append(b); eye.observe(b); });
+// বিভাগ বাছাই
+for (const [k, n] of [['', 'সব'], ...Object.entries(TPL_CATS).filter(([k]) => TEMPLATES.some(t => t.cat === k))]) { const b = btn(n, () => { for (const x of $('cats').children) x.setAttribute('aria-pressed', x === b); for (const x of $('tpls').children) x.hidden = !!k && x.dataset.cat !== k; $('tpls').scrollLeft = 0; }); b.setAttribute('aria-pressed', !k); $('cats').append(b); }
 PAL.forEach(([a, h], i) => { const b = btn('', () => { S.primary = a; S.accent = h; sync(); render(); }); b.style.background = `linear-gradient(120deg,${a} 58%,${h} 58%)`; b.ariaLabel = 'রঙের জোড়া ' + Engine.bn(i + 1); $('pal').append(b); });
 FONTS.forEach(([f, n]) => { const b = btn(n, pickd(() => S.font = f)); b.style.fontFamily = `"${f}"`; $('fonts').append(b); });
 
@@ -251,7 +258,7 @@ async function start(d) {
   try { await restore(d); } catch { /* নষ্ট ড্রাফট হলে নতুন করে শুরু */ }
   if (gate?.want && TEMPLATES.some(t => t.id === gate.want)) S.tpl = gate.want;
   if (gate) { await fromAccount(); if (gate.saved) gate.brand(brandData(), src.logo, say); }
-  sync(); render(!!gate);
+  sync(); render(!!gate); if (gate?.want) document.querySelector('#tpls [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   // ক্যানভাসে আঁকার আগে অক্ষর নামানো দরকার
   await Promise.allSettled(FONTS.flatMap(([f]) => [600, 700].map(w => document.fonts.load(`${w} 40px "${f}"`, 'অক্ষর Ab1'))));
   render(false);

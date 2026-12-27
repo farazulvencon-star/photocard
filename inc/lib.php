@@ -144,8 +144,10 @@ function save_brand(int $uid, array $d, ?string $logo): bool {
 function title_hash(string $t): string { return hash('sha256', preg_replace('/\s+/u', ' ', trim(str_replace('*', '', $t)))); }
 function tpl_rule(string $id): string { static $r; $r ??= json_decode(setting('tpl_rules'), true) ?: []; return $r[$id] ?? 'all'; }
 /* টেমপ্লেটের তালিকা JS ফাইল থেকেই পড়া হয়, তাই নতুন টেমপ্লেট নিজে থেকেই অ্যাডমিনে আসে */
+const TPL_CATS = ['fb' => 'ফেসবুক', 'news' => 'খবর', 'breaking' => 'ব্রেকিং', 'quote' => 'উক্তি', 'feature' => 'ফিচার', 'number' => 'সংখ্যা', 'duo' => 'দুই ছবি', 'text' => 'শুধু লেখা'];
+function template_cats(): array { static $o; if ($o !== null) return $o; $o = []; foreach (['templates-fb.js', 'templates.js', 'templates-more.js'] as $f) { preg_match_all("/\{ id: '([a-z0-9_-]+)', name: '[^']+', cat: '([a-z]+)'/u", (string)@file_get_contents(ROOT . '/js/' . $f), $m, PREG_SET_ORDER); foreach ($m as $x) $o[$x[1]] = $x[2]; } return $o; }
 function templates(): array {
-  $o = []; foreach (['templates-fb.js', 'templates.js'] as $f) { preg_match_all("/\{ id: '([a-z0-9_-]+)', name: '([^']+)'/u", (string)@file_get_contents(ROOT . '/js/' . $f), $m, PREG_SET_ORDER); foreach ($m as $x) $o[$x[1]] = $x[2]; }
+  static $o; if ($o !== null) return $o; $o = []; foreach (['templates-fb.js', 'templates.js', 'templates-more.js'] as $f) { preg_match_all("/\{ id: '([a-z0-9_-]+)', name: '([^']+)'/u", (string)@file_get_contents(ROOT . '/js/' . $f), $m, PREG_SET_ORDER); foreach ($m as $x) $o[$x[1]] = $x[2]; }
   return $o;
 }
 /* একটি কার্ড খরচ করে। একই শিরোনাম ২৪ ঘণ্টার মধ্যে আবার নামালে (অন্য মাপ বা টেমপ্লেটেও) নতুন করে গোনা হয় না। */

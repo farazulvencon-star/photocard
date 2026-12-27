@@ -12,16 +12,29 @@ const pad = n => String(n).padStart(2, '0'), now = new Date();
 const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
 const S = {
-  tpl: 'fade', cta: 'বিস্তারিত কমেন্টে', size: 0, sample: true,
-  title: 'পদ্মার চরে সূর্যমুখী চাষ, *নতুন আয়ের পথ* দেখছেন কৃষকেরা', sub: '', tag: 'সারাদেশ', date: today, showDate: true, url: '', qr: true,
-  number: '৩ গুণ', person: 'আবদুল করিম', role: 'কৃষক, চরাঞ্চল', credit: '', name: 'আপনার সংবাদ',
+  tpl: 'fade', cta: 'বিস্তারিত কমেন্টে', size: 0,
+  title: '', sub: '', tag: '', date: today, showDate: true, url: '', qr: true,
+  number: '', person: '', role: '', credit: '', name: 'আপনার সংবাদ',
   social: { web: 'apnarsite.com', facebook: 'apnarpage', youtube: 'apnarpage', instagram: '', x: '', tiktok: '' },
   primary: PAL[0][0], accent: PAL[0][1], font: 'Anek Bangla', scale: 1,
-  photo: { img: Samples.field(), z: 1, x: .5, y: .5 }, photo2: { img: Samples.river(), z: 1, x: .5, y: .5 }, logo: null
+  photo: null, photo2: null, logo: null
 };
-// নমুনায় উক্তির টেমপ্লেটে উক্তির মতো লেখা দেখায়
-const QUOTE = 'সূর্যমুখী চাষে এবার *তিন গুণ লাভ* হয়েছে, আগামী বছর আরও জমিতে করব';
-const view = t => S.sample && t.person ? { ...S, title: QUOTE } : S;
+// নমুনা শুধু প্রিভিউতে: যে অংশ এখনো দেওয়া হয়নি সেখানে বসে। S-এ বা নামানো কার্ডে কখনো যায় না
+const DEMO = { title: 'পদ্মার চরে সূর্যমুখী চাষ, *নতুন আয়ের পথ* দেখছেন কৃষকেরা', quote: 'সূর্যমুখী চাষে এবার *তিন গুণ লাভ* হয়েছে, আগামী বছর আরও জমিতে করব', tag: 'সারাদেশ', number: '৩ গুণ', person: 'আবদুল করিম', role: 'কৃষক, চরাঞ্চল', photo: { img: Samples.field(), z: 1, x: .5, y: .5 }, photo2: { img: Samples.river(), z: 1, x: .5, y: .5 } };
+const blank = k => !String(S[k] || '').replace(/\*/g, '').trim();
+function view(t) {
+  const v = { ...S, photo: S.photo || DEMO.photo, photo2: S.photo2 || DEMO.photo2 };
+  if (blank('number')) v.number = DEMO.number;
+  if (blank('title')) { v.title = t.person ? DEMO.quote : DEMO.title; v.sample = blank('tag'); if (v.sample) v.tag = DEMO.tag; if (blank('person') && blank('role')) { v.person = DEMO.person; v.role = DEMO.role; } }
+  return v;
+}
+// কার্ড নামাতে আর কী লাগবে: [ফর্মের ভাগ, কার্সরের ঘর, বার্তা]
+function missing(t) {
+  if (blank('title')) return ['news', 'title', t.person ? 'আগে উক্তি লিখুন' : 'আগে শিরোনাম লিখুন'];
+  if (t.number && blank('number')) return ['news', 'number', 'আগে বড় সংখ্যাটি লিখুন'];
+  if (!t.nophoto && !S.photo) return ['photo', 'photo1', 'আগে নিজের ছবি দিন। কার্ডের ছবিটি নমুনা।'];
+  if (t.second && !S.photo2) return ['photo', 'photo2', 'আগে দ্বিতীয় ছবিটি দিন। কার্ডেরটি নমুনা।'];
+}
 const src = { photo: '', photo2: '', logo: '' }; // সংরক্ষণের জন্য ছবির data URL
 const card = $('card'), ctx = card.getContext('2d');
 const tpl = () => TEMPLATES.find(t => t.id === S.tpl) || TEMPLATES[0];
@@ -40,7 +53,7 @@ function paint(clean) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
   $('warn').hidden = !tpl().draw(ctx, view(tpl()), W, H);
   if (!clean && gate?.mark(S.tpl)) stamp(W, H);
-  card.setAttribute('aria-label', 'ফটোকার্ড: ' + S.title.replace(/\*/g, ''));
+  card.setAttribute('aria-label', 'ফটোকার্ড: ' + view(tpl()).title.replace(/\*/g, ''));
 }
 let thumbT, frame, drawing;
 // শতাধিক টেমপ্লেট, তাই শুধু চোখে পড়া ছোট ছবিগুলোই আঁকা হয়, তাও অল্প অল্প করে
@@ -48,7 +61,7 @@ const seen = new Set(), stale = new Set();
 function drawThumb(b) {
   const [, W, H] = SIZES[S.size], k = b.firstChild, t = TEMPLATES.find(e => e.id === b.dataset.id), r = 220 / W;
   k.width = 220; k.height = Math.round(H * r); const c = k.getContext('2d'); c.scale(r, r);
-  t.draw(c, { ...view(t), photo: S.photo && { ...S.photo }, photo2: S.photo2 && { ...S.photo2 } }, W, H);
+  const v = view(t); t.draw(c, { ...v, photo: { ...v.photo }, photo2: { ...v.photo2 } }, W, H);
 }
 function drain() {
   if (drawing) return;
@@ -63,7 +76,7 @@ function render(later = true) {
 
 // ---------- সংরক্ষণ ----------
 const brandData = () => ({ name: S.name, ...S.social, primary: S.primary, accent: S.accent, font: S.font, cta: S.cta });
-const cardData = () => { const o = {}; for (const k of ['title', 'sub', 'tag', 'date', 'url', 'number', 'person', 'role', 'credit', 'cta', 'primary', 'accent', 'font', 'tpl', 'size', 'scale', 'showDate', 'qr']) o[k] = S[k]; o.title = view(tpl()).title; return o; };
+const cardData = () => { const o = {}; for (const k of ['title', 'sub', 'tag', 'date', 'url', 'number', 'person', 'role', 'credit', 'cta', 'primary', 'accent', 'font', 'tpl', 'size', 'scale', 'showDate', 'qr']) o[k] = S[k]; return o; };
 // অ্যাকাউন্টে জমা থাকা তথ্য বসায়
 async function fromAccount() {
   const b = gate.saved;
@@ -78,7 +91,7 @@ async function fromAccount() {
     for (const k of ['title', 'sub', 'tag', 'date', 'url', 'number', 'person', 'role', 'credit', 'cta', 'primary', 'accent']) if (k in c) S[k] = c[k];
     if (FONTS.some(f => f[0] === c.font)) S.font = c.font;
     S.tpl = c.tpl || S.tpl; S.size = SIZES[+c.size] ? +c.size : 0; S.scale = Math.min(1.4, Math.max(.6, +c.scale || 1)); S.showDate = !!c.showDate; S.qr = !!c.qr;
-    S.photo = S.photo2 = null; src.photo = src.photo2 = ''; S.sample = false;
+    S.photo = S.photo2 = null; src.photo = src.photo2 = '';
     history.replaceState(null, '', location.pathname); say('কার্ডের লেখা ও নকশা ফিরেছে। খবরের ছবিটি আবার দিন।');
   }
 }
@@ -95,13 +108,13 @@ function save() {
 const load = u => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 async function restore(d) {
   if (!d || !d.social) return;
-  const { src: s = {}, photo, photo2, logo, ...rest } = d;
-  const own = !!d.sample; // নমুনার তারিখ সব সময় আজকের
-  Object.assign(S, rest, { social: { ...S.social, ...rest.social } }); if (own) S.date = today;
+  const { src: s = {}, photo, photo2, logo, sample, ...rest } = d;
+  if (sample) for (const k of ['title', 'tag', 'number', 'person', 'role', 'date']) delete rest[k]; // আগের ভার্সনের জমা নমুনা
+  Object.assign(S, rest, { social: { ...S.social, ...rest.social } }); if (blank('title') && !S.photo && !s.photo) S.date = today;
   if (!SIZES[S.size]) S.size = 0;
   for (const [k, v] of [['photo', photo], ['photo2', photo2]]) {
     if (s[k]) { try { S[k] = { ...v, img: await load(s[k]) }; src[k] = s[k]; continue; } catch { /* নিচে খালি হবে */ } }
-    S[k] = d.sample && v ? { ...S[k], ...v } : null;
+    S[k] = null;
   }
   if (s.logo) try { S.logo = { img: await load(s.logo) }; src.logo = s.logo; } catch { S.logo = null; }
 }
@@ -118,14 +131,16 @@ function sync() {
 function marks() {
   const t = tpl(), press = (box, fn) => [...$(box).children].forEach((b, i) => b.setAttribute('aria-pressed', !!fn(b, i)));
   press('tpls', b => b.dataset.id === S.tpl);
-  if (S.sample) $('title').value = view(t).title;
   press('sizes', (b, i) => i === S.size);
   press('pal', (b, i) => PAL[i][0] === S.primary && PAL[i][1] === S.accent); press('fonts', (b, i) => FONTS[i][0] === S.font);
   document.querySelectorAll('[data-need]').forEach(e => e.hidden = !t[e.dataset.need]);
   document.querySelectorAll('.hideq').forEach(e => e.hidden = !!t.person);
   document.querySelector('label[for=title]').textContent = t.person ? 'উক্তি' : 'শিরোনাম';
   $('nologo').hidden = !S.logo;
-  $('hint').textContent = S.sample ? 'নমুনা খবর ও আঁকা ছবি দেখানো হচ্ছে। নিচে নিজের খবর দিন।' : t.nophoto ? 'এই টেমপ্লেটে ছবি লাগে না' : 'ছবির জায়গা ঠিক করতে কার্ডের ওপর টানুন';
+  const noText = blank('title'), noPic = !t.nophoto && (!S.photo || t.second && !S.photo2);
+  $('hint').textContent = noText && noPic ? 'লেখা ও ছবি নমুনা। নিচে নিজের খবর ও ছবি দিন।' : noText ? 'লেখাটি নমুনা। নিচে নিজের শিরোনাম লিখুন।' : noPic ? 'ছবিটি নমুনা। "ছবি" অংশে নিজেরটি দিন।' : t.nophoto ? 'এই টেমপ্লেটে ছবি লাগে না' : 'ছবির জায়গা ঠিক করতে কার্ডের ওপর টানুন';
+  $('title').placeholder = 'যেমন: ' + (t.person ? DEMO.quote : DEMO.title);
+  for (const k of ['tag', 'number', 'person', 'role']) $(k).placeholder = 'যেমন: ' + DEMO[k];
   if (matchMedia('(min-width:960px)').matches) $('hint').textContent = $('hint').textContent.replace('নিচে', 'ডান পাশে');
   panel();
 }
@@ -158,7 +173,6 @@ $('form').addEventListener('input', e => {
   else if (id === 'scale') S.scale = +value; else if (id === 'primary' || id === 'accent') S[id] = value;
   else if (id === 'showDate' || id === 'qr') S[id] = checked;
   else if (id === 'zoom1' && S.photo) S.photo.z = +value; else if (id === 'zoom2' && S.photo2) S.photo2.z = +value;
-  if (id === 'title' || S.sample && id === 'person') { S.title = $('title').value; S.sample = false; }
   marks(); render();
 });
 $('mark').onclick = () => {
@@ -166,11 +180,11 @@ $('mark').onclick = () => {
   if (!w) { say('আগে শিরোনামের একটি শব্দ বাছাই করুন'); t.focus(); return; }
   const raw = t.value.slice(a, b), i = raw.indexOf(w);
   t.value = t.value.slice(0, a + i) + (w.includes('*') ? w.replace(/\*/g, '') : `*${w}*`) + t.value.slice(a + i + w.length);
-  S.title = t.value; S.sample = false; marks(); t.focus(); render();
+  S.title = t.value; marks(); t.focus(); render();
 };
 $('nologo').onclick = () => { S.logo = null; src.logo = ''; marks(); render(); };
 $('reset').onclick = () => {
-  Object.assign(S, { title: '', sub: '', tag: '', url: '', number: '', person: '', role: '', credit: '', photo: null, photo2: null, sample: false, date: today });
+  Object.assign(S, { title: '', sub: '', tag: '', url: '', number: '', person: '', role: '', credit: '', photo: null, photo2: null, date: today });
   src.photo = src.photo2 = ''; part = 'news'; sync(); render(); $('title').focus();
 };
 
@@ -189,7 +203,6 @@ async function take(file, slot) {
     c.drawImage(im, 0, 0, cv.width, cv.height);
     src[slot] = isLogo ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', .9);
     S[slot] = isLogo ? { img: cv } : { img: cv, z: 1, x: .5, y: .5 };
-    if (slot === 'photo') { S.title = $('title').value; S.sample = false; }
     if (!isLogo && Math.min(w, h) < 700) say('ছবিটি ছোট, কার্ডে ঝাপসা লাগতে পারে');
     sync(); render();
   } catch { say('ছবিটি খোলা যায়নি। JPG বা PNG দিয়ে চেষ্টা করুন।'); }
@@ -228,8 +241,10 @@ let busy = false;
 async function allowed() {
   if (!gate) return true;
   if (busy) return false;
+  const need = gate.uid && !gate.locked(S.tpl) && missing(tpl());
+  if (need) { part = need[0]; panel(); say(need[2]); $(need[1]).focus(); return false; }
   busy = true;
-  try { return await gate.spend(view(tpl()).title, S.tpl, say, cardData()); } finally { busy = false; render(false); }
+  try { return await gate.spend(S.title, S.tpl, say, cardData()); } finally { busy = false; render(false); }
 }
 const fname = ext => `photocard-${S.date || today}-${S.tpl}-${card.width}x${card.height}.${ext}`;
 const hosted = !!window.claude?.use;

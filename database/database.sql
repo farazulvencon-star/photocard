@@ -164,6 +164,27 @@ CREATE TABLE IF NOT EXISTS `messages` (
   KEY `seen` (`seen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- দোকানের কাজ: জমা রাখা কাগজ (ইউজার নিজে জমা রাখলে তবেই)
+CREATE TABLE IF NOT EXISTS `docs` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `doc` VARCHAR(30) NOT NULL,
+  `title` VARCHAR(120) NOT NULL DEFAULT '',
+  `data` MEDIUMTEXT NOT NULL COMMENT 'JSON',
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_time` (`user_id`, `updated_at`),
+  CONSTRAINT `fk_docs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- কোন কাগজ কোন দিন কতবার ছাপা হয়েছে (কার কাগজ তা থাকে না)
+CREATE TABLE IF NOT EXISTS `doc_uses` (
+  `doc` VARCHAR(30) NOT NULL,
+  `day` DATE NOT NULL,
+  `n` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`doc`, `day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- শুরুর সেটিংস
 INSERT IGNORE INTO `settings` (`k`, `v`) VALUES
 ('site_name', 'ফটোকার্ড মেকার'),
@@ -181,7 +202,9 @@ INSERT IGNORE INTO `settings` (`k`, `v`) VALUES
 ('pay_help', 'নিচের যেকোনো নম্বরে টাকা পাঠিয়ে ফর্মটি পূরণ করুন। যাচাই করে প্রিমিয়াম চালু করা হবে।'),
 ('auto_on', '0'),
 ('auto_max', '2000'),
-('tpl_rules', '{}');
+('tpl_rules', '{}'),
+('docs_rule', 'login'),
+('docs_off', '');
 
 -- নমুনা প্যাকেজ, বন্ধ অবস্থায়; দাম ঠিক করে অ্যাডমিন থেকে চালু করুন
 INSERT INTO `plans` (`name`, `price`, `days`, `cards`, `info`, `active`, `sort`)

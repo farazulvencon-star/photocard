@@ -1,0 +1,32 @@
+/* ছবি কেটে আসল মাপে কাগজে সাজায়; সব কাজ ব্রাউজারেই */
+(() => {
+  const M = window.DOC_ME, $ = i => document.getElementById(i), nid = M.doc === 'nid', bn = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]), P = [], dims = i => $(i).value.split('x').map(Number);
+  let sayT; const say = m => { $('msg').textContent = m; clearTimeout(sayT); sayT = setTimeout(() => $('msg').textContent = '', 6000); };
+  function paint(p, i) { // ৩০০ ডিপিআইতে কাটা ছবি
+    const [w, h] = dims('size'), c = $('cv' + i), W = Math.round(w / 25.4 * 300), H = Math.round(h / 25.4 * 300); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const g = c.getContext('2d'), turn = p.r % 2, iw = turn ? p.im.height : p.im.width, ih = turn ? p.im.width : p.im.height, k = Math.max(W / iw, H / ih) * p.z;
+    p.sx = iw * k - W; p.sy = ih * k - H; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.filter = `brightness(${p.l})` + (nid && $('gray').value === '1' ? ' grayscale(1)' : ''); g.imageSmoothingQuality = 'high'; g.translate(W / 2 - p.sx * (p.x - .5), H / 2 - p.sy * (p.y - .5)); g.rotate(p.r * Math.PI / 2); g.drawImage(p.im, -p.im.width * k / 2, -p.im.height * k / 2, p.im.width * k, p.im.height * k); g.filter = 'none'; return c.toDataURL('image/jpeg', .93);
+  }
+  let t; const later = () => { cancelAnimationFrame(t); t = requestAnimationFrame(draw); };
+  function draw() {
+    const [w, h] = dims('size'), [W, H] = nid ? [210, 297] : dims('paper'), url = (nid ? [0, 1] : [0]).map(i => P[i] ? paint(P[i], i) : ''), page = document.createElement('div'); page.className = 'photo'; page.style.width = W + 'mm'; page.style.height = H - .3 + 'mm'; const cells = []; let info;
+    const cell = (x, y, u, s) => { const e = document.createElement(u ? 'img' : 'span'); if (u) { e.src = u; e.alt = ''; } else e.textContent = s; e.style.cssText = `left:${x}mm;top:${y}mm;width:${w}mm;height:${h}mm`; cells.push(e); };
+    if (nid) { const side = $('n').value === 'h' && w * 2 + 10 <= W; if (side) { const x = (W - w * 2 - 8) / 2; cell(x, 25, url[0], 'সামনের পাশ'); cell(x + w + 8, 25, url[1], 'পেছনের পাশ'); } else { const x = (W - w) / 2; cell(x, 25, url[0], 'সামনের পাশ'); cell(x, 33 + h, url[1], 'পেছনের পাশ'); } info = P[0] && P[1] ? 'দুই পাশই বসেছে। এবার প্রিন্ট করুন।' : 'কার্ডের দুই পাশের ছবি দিন।'; }
+    else { const m = W < 150 ? 3 : 7, gap = 2, fit = (A, B) => [Math.floor((A - 2 * m + gap) / (w + gap)), Math.floor((B - 2 * m + gap) / (h + gap))], [nx, ny] = fit(W, H), max = nx * ny, n = Math.min(+$('n').value || max, max), x0 = (W - nx * w - (nx - 1) * gap) / 2; for (let i = 0; i < n; i++) cell(x0 + i % nx * (w + gap), m + Math.floor(i / nx) * (h + gap), url[0], 'ছবি'); page.classList.toggle('cut', $('line').value === '1'); info = `এক পাতায় ${bn(n)} কপি।` + (+$('n').value > max ? ` এই কাগজে এর বেশি ধরে না।` : '') + (P[0] ? '' : ' বাঁ পাশে ছবি দিন।'); }
+    page.append(...cells); $('pages').replaceChildren(page); $('left').textContent = innerWidth < 960 ? info.replace('বাঁ পাশে', 'ওপরে') : info; $('page-css').textContent = `@page{size:${W}mm ${H}mm;margin:0}`; zoom();
+  }
+  const zoom = () => { const p = $('pages').firstChild; if (!p) return; $('pages').style.zoom = 1; $('pages').style.zoom = Math.min(1.4, ($('view').clientWidth - 24) / p.offsetWidth); };
+  document.querySelectorAll('.shot').forEach(s => {
+    const i = +s.dataset.i, c = $('cv' + i);
+    $('img' + i).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const im = await createImageBitmap(f, { imageOrientation: 'from-image' }); const k = Math.min(1, 2600 / Math.max(im.width, im.height)), v = document.createElement('canvas'); v.width = im.width * k; v.height = im.height * k; const g = v.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, v.width, v.height); const [w, h] = dims('size'); P[i] = { im: v, z: 1, x: .5, y: nid ? .5 : .3, r: nid && v.height > v.width && w > h ? 3 : 0, l: 1 }; c.hidden = false; s.querySelector('.tune').hidden = false; $('z' + i).value = 1; if ($('lum0')) $('lum0').value = 1; draw(); if (!nid && Math.min(im.width, im.height) < 450) say('ছবিটি ছোট, ছাপায় ঝাপসা হতে পারে'); } catch { say('ছবিটি খোলা যায়নি। JPG বা PNG দিন।'); } };
+    $('z' + i).oninput = e => { P[i].z = +e.target.value; later(); }; $('rot' + i).onclick = () => { P[i].r = (P[i].r + 1) % 4; draw(); }; let d;
+    c.onpointerdown = e => { const p = P[i]; d = { x: e.clientX, y: e.clientY, px: p.x, py: p.y, k: c.width / c.clientWidth }; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!d) return; const p = P[i], q = v => Math.min(1, Math.max(0, v)); if (p.sx > 1) p.x = q(d.px - (e.clientX - d.x) * d.k / p.sx); if (p.sy > 1) p.y = q(d.py - (e.clientY - d.y) * d.k / p.sy); later(); }; c.onpointerup = c.onpointercancel = () => d = null;
+  });
+  if ($('lum0')) $('lum0').oninput = e => { P[0].l = +e.target.value; later(); }; for (const i of ['size', 'paper', 'n', 'line', 'gray']) if ($(i)) $(i).onchange = draw;
+  $('see').onclick = () => $('view').scrollIntoView(); addEventListener('resize', zoom); addEventListener('beforeprint', () => $('pages').style.zoom = 1); addEventListener('afterprint', zoom);
+  $('print').onclick = async () => {
+    if (!P[0] || nid && !P[1]) return say(nid ? 'আগে কার্ডের দুই পাশের ছবি দিন' : 'আগে ছবি দিন'); let r; try { r = await (await fetch('api.php', { method: 'POST', headers: { 'X-CSRF': M.csrf }, body: new URLSearchParams({ do: 'doc', id: M.doc }) })).json(); } catch { return say('সংযোগ পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।'); }
+    if (r.ok) return print(); if (r.why !== 'login' && r.why !== 'premium') return say('পেজটি রিফ্রেশ করে আবার চেষ্টা করুন'); const g = $('gate'), L = r.why === 'login' ? [...(M.signup ? [['ফ্রি অ্যাকাউন্ট খুলুন', 'register.php']] : []), ['লগইন', 'login.php']] : [['প্যাকেজ দেখুন', 'account.php']];
+    g.children[0].textContent = r.why === 'login' ? 'লগইন করে নিন' : 'এটি প্রিমিয়াম সেবা'; g.children[1].textContent = r.why === 'login' ? 'প্রিন্ট করতে অ্যাকাউন্ট লাগবে। ফিরে এসে ছবিটি আবার দিতে হবে।' : 'প্যাকেজ নিলে দোকানের সব কাজ যত খুশি করতে পারবেন।'; g.children[2].replaceChildren(...L.map(([a, h], i) => Object.assign(document.createElement('a'), { textContent: a, href: h, className: i ? '' : 'main' })), Object.assign(document.createElement('button'), { type: 'button', textContent: 'পরে', onclick: () => g.close() })); g.showModal();
+  };
+  draw();
+})();

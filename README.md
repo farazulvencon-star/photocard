@@ -54,3 +54,8 @@ hPanel-এ **PHP/HTML website** বাছুন (Node.js Web app নয়), ত
 `photocard-config.php` বা `inc/config.php`-এ ডেটাবেজের পাসওয়ার্ড থাকে, তাই `.gitignore` এদের GitHub থেকে বাদ রাখে। নমুনা: `inc/config.sample.php`।
 
 ফন্ট: SIL Open Font License (`fonts/`)। QR: qrcode-generator, Kazuhiko Arase (MIT)।
+
+## দোকানের কাজ
+- `docs.php` তালিকা, `doc.php?d=কাগজ` বানানো ও প্রিন্ট, `photo.php` পাসপোর্ট ছবি ও এনআইডি
+- `js/docs-data.js` সব কাগজের লেখা; এখানে একটি ঘর যোগ করলে নতুন কাজ তালিকা, খোঁজা ও অ্যাডমিনে নিজে থেকেই আসে
+- `docs` ও `doc_uses` টেবিল নিজে থেকেই তৈরি হয়, পুরোনো ডেটাবেজে SQL আবার তুলতে হয় না

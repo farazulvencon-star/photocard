@@ -10,15 +10,19 @@
   const plan = new Map(), set = (els, key, gap = 0, ms = 700) => els.forEach((e, i) => plan.set(e, { k: typeof key === 'function' ? key(i) : key, d: gap * i, ms }));
   const cols = innerWidth > 860 ? 4 : 2;
   set($$('.hero h1, .hero p, .hero .cta'), up, 110);
-  $$('.fan canvas').forEach((e, i) => plan.set(e, { k: deal(i), d: 200 + i * 160, ms: 900 }));
+  $$('.fan > *').forEach((e, i) => plan.set(e, { k: deal(i), d: 200 + i * 160, ms: 900 }));
   set($$('.sec > h2, .sec > .sub, .last .cta'), up, 0);
   $$('.nums > div').forEach((e, i) => plan.set(e, { k: up, d: i * 110, ms: 600 }));
   $$('.steps li').forEach((e, i) => plan.set(e, { k: up, d: innerWidth > 860 ? i * 170 : 0, ms: 700 }));
   $$('.gal a').forEach((e, i) => plan.set(e, { k: deal(i), d: (i % cols) * 100, ms: 800 }));
+  $$('.pop a').forEach((e, i) => plan.set(e, { k: up, d: (i % cols) * 70, ms: 600 }));
+  $$('.papers a').forEach((e, i) => plan.set(e, { k: deal(i), d: (i % 5) * 90, ms: 800 }));
+  $$('.duo > *').forEach((e, i) => plan.set(e, { k: cols === 4 && i ? right : left, d: 0, ms: 700 }));
   set($$('.feat > div'), i => cols === 4 && i % 2 ? right : left);
   $$('.prices article').forEach((e, i) => plan.set(e, { k: up, d: i * 120, ms: 700 }));
   $$('.faq details').forEach((e, i) => plan.set(e, { k: left, d: i * 80, ms: 600 }));
 
+  for (const e of plan.keys()) if (e.hidden) plan.delete(e);
   // ---------- সংখ্যা গোনা ----------
   const read = s => +[...s].filter(c => c !== ',').map(c => BN.indexOf(c)).join('');
   const show = (n, comma) => { let s = String(n); if (comma && s.length > 3) s = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + s.slice(-3); return s.replace(/\d/g, d => BN[d]); };
@@ -48,7 +52,7 @@
   for (const e of nums.keys()) io.observe(e);
 
   // ---------- স্ক্রলের সঙ্গে চলা: নমুনা কার্ড আর ধাপের রেখা ----------
-  const fan = $$('.fan canvas'), steps = $$('.steps li'); let busy;
+  const fan = $$('.fan > *'), steps = $$('.steps li'); let busy;
   function move() {
     busy = 0; const h = innerHeight, y = scrollY;
     if (y < h * 1.3) fan.forEach((e, i) => e.style.translate = `0 ${(Math.min(1, y / (h * .8)) * [-10, 6, 12][i]).toFixed(1)}px`);

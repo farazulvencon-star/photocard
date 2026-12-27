@@ -22,3 +22,4 @@
 #pair,#test{scroll-margin-top:70px}
 @media(max-width:640px){.orders li{grid-template-columns:1fr}.page{padding-inline:16px}}
 .tcat{border-bottom:1px solid var(--hair)}.tcat summary{padding:14px 0;cursor:pointer;font-size:18px}.tcat[open]{padding-bottom:16px}.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--soft)}.bulk button{margin:0!important}.tplrules a{color:var(--ink)}.savebar{position:sticky;bottom:0;background:var(--bg);padding:4px 0 16px}
+.dcat{font-size:19px;margin:24px 0 4px}

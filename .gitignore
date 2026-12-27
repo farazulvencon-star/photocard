@@ -11,6 +11,3 @@ Thumbs.db
 *.keystore
 *.jks
 keystore.txt
-
-/android/out/
-/keys/

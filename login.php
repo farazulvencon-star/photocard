@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/inc/lib.php';
-if (me()) go(me()['role'] === 'admin' ? 'admin/' : 'index.php');
+if (me()) go(me()['role'] === 'admin' ? 'admin/' : 'card.php');
 $login = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   need_csrf(); $login = post('login', 120); $id = clean_login($login) ?? mb_strtolower($login); $pass = is_string($_POST['pass'] ?? null) ? $_POST['pass'] : '';
@@ -9,12 +9,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   else {
     $u = row('SELECT * FROM users WHERE login = ?', [$id]);
     $ok = password_verify($pass, $u['pass'] ?? '$2y$10$QBKzd0xUzjGa4grTv51di.4jcgF1negXpVh7BXWI/mQmqCbnnU8KC');
-    if ($u && $ok && $u['status'] === 'active') { sign_in($u); go($u['role'] === 'admin' ? 'admin/' : 'index.php'); }
+    if ($u && $ok && $u['status'] === 'active') { sign_in($u); go($u['role'] === 'admin' ? 'admin/' : 'card.php'); }
     if ($u && $ok) flash('এই অ্যাকাউন্ট বন্ধ আছে।' . (setting('contact') ? ' যোগাযোগ: ' . setting('contact') : ''), true);
     else { attempt('login', $id . '|' . ip()); attempt('loginall', $id); attempt('loginip', ip()); flash('নম্বর/ইমেইল বা পাসওয়ার্ড মেলেনি।', true); }
   }
 }
-page_top('লগইন'); ?>
+page_top('লগইন', '', 'login'); ?>
 <form method="post" class="slim"><?= csrf_field() ?>
 <label for="login">মোবাইল নম্বর বা ইমেইল</label><input id="login" name="login" required autocomplete="username" value="<?= e($login) ?>">
 <label for="pass">পাসওয়ার্ড</label><input id="pass" name="pass" type="password" required autocomplete="current-password">

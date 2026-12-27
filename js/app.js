@@ -118,12 +118,20 @@ function marks() {
   press('pal', (b, i) => PAL[i][0] === S.primary && PAL[i][1] === S.accent); press('fonts', (b, i) => FONTS[i][0] === S.font);
   document.querySelectorAll('[data-need]').forEach(e => e.hidden = !t[e.dataset.need]);
   document.querySelectorAll('.hideq').forEach(e => e.hidden = !!t.person);
-  document.querySelector('.photos').hidden = !!t.nophoto;
   document.querySelector('label[for=title]').textContent = t.person ? 'উক্তি' : 'শিরোনাম';
   $('nologo').hidden = !S.logo;
   $('hint').textContent = S.sample ? 'নমুনা খবর ও আঁকা ছবি দেখানো হচ্ছে। নিচে নিজের খবর দিন।' : t.nophoto ? 'এই টেমপ্লেটে ছবি লাগে না' : 'ছবির জায়গা ঠিক করতে কার্ডের ওপর টানুন';
   if (matchMedia('(min-width:960px)').matches) $('hint').textContent = $('hint').textContent.replace('নিচে', 'ডান পাশে');
+  panel();
 }
+// ফর্মের চার ভাগ, একবারে একটি দেখায়
+let part = 'news';
+function panel() {
+  for (const f of document.querySelectorAll('[data-p]')) f.hidden = f.dataset.p !== part || (part === 'photo' && !!tpl().nophoto);
+  for (const b of document.querySelectorAll('.ftabs button')) b.setAttribute('aria-selected', b.dataset.t === part);
+  document.querySelector('.nophoto').hidden = part !== 'photo' || !tpl().nophoto;
+}
+for (const b of document.querySelectorAll('.ftabs button')) b.onclick = () => { part = b.dataset.t; panel(); };
 const btn = (label, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = on; return b; };
 const pickd = fn => () => { fn(); marks(); render(); };
 SIZES.forEach(([n], i) => $('sizes').append(btn(n, pickd(() => S.size = i))));
@@ -131,6 +139,10 @@ TEMPLATES.forEach(t => { const b = btn(t.name, pickd(() => S.tpl = t.id)); b.dat
 PAL.forEach(([a, h], i) => { const b = btn('', () => { S.primary = a; S.accent = h; sync(); render(); }); b.style.background = `linear-gradient(120deg,${a} 58%,${h} 58%)`; b.ariaLabel = 'রঙের জোড়া ' + Engine.bn(i + 1); $('pal').append(b); });
 FONTS.forEach(([f, n]) => { const b = btn(n, pickd(() => S.font = f)); b.style.fontFamily = `"${f}"`; $('fonts').append(b); });
 
+// ঘর থেকে বেরোনোর একটু পরে প্রিভিউ বড় হয়, নইলে চাপ দেওয়ার মাঝেই বোতাম সরে যায়
+let typeT;
+$('form').addEventListener('focusin', e => { if (e.target.matches('textarea,input:not([type=range],[type=checkbox],[type=file],[type=color])')) { clearTimeout(typeT); document.body.classList.add('typing'); } });
+$('form').addEventListener('focusout', () => { typeT = setTimeout(() => document.body.classList.remove('typing'), 300); });
 $('form').addEventListener('submit', e => e.preventDefault());
 $('form').addEventListener('input', e => {
   const { id, value, checked, type } = e.target;
@@ -152,7 +164,7 @@ $('mark').onclick = () => {
 $('nologo').onclick = () => { S.logo = null; src.logo = ''; marks(); render(); };
 $('reset').onclick = () => {
   Object.assign(S, { title: '', sub: '', tag: '', url: '', number: '', person: '', role: '', credit: '', photo: null, photo2: null, sample: false, date: today });
-  src.photo = src.photo2 = ''; sync(); render(); $('title').focus();
+  src.photo = src.photo2 = ''; part = 'news'; sync(); render(); $('title').focus();
 };
 
 // ---------- ছবি নেওয়া ----------
@@ -237,6 +249,7 @@ if (!hosted && navigator.canShare) {
 async function start(d) {
   if (!d || !d.social) try { d = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('photocard-v1')); } catch { d = null; }
   try { await restore(d); } catch { /* নষ্ট ড্রাফট হলে নতুন করে শুরু */ }
+  if (gate?.want && TEMPLATES.some(t => t.id === gate.want)) S.tpl = gate.want;
   if (gate) { await fromAccount(); if (gate.saved) gate.brand(brandData(), src.logo, say); }
   sync(); render(!!gate);
   // ক্যানভাসে আঁকার আগে অক্ষর নামানো দরকার

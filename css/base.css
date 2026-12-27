@@ -1,0 +1,19 @@
+:root{color-scheme:light;--bg:#fff;--ink:#22323a;--soft:#5c6b72;--tint:#f1f7f8;--field:#fff;--line:#c3d0d4;--hair:#e4ebed;--act:#0b7285;--onact:#fff;--red:#b42335;--ok:#1f7a4d}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 "Anek Bangla","Noto Sans Bengali",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}a{color:var(--act)}
+:focus-visible{outline:2px solid var(--act);outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3{font-weight:600;line-height:1.25;margin:0;text-wrap:balance}p{margin:0 0 12px}b,strong{font-weight:600}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+.notice{margin:0;padding:8px 20px;background:var(--tint);text-align:center;font-size:16px}
+.top{display:flex;align-items:center;gap:8px 28px;padding:10px clamp(16px,3vw,36px);background:var(--bg);border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:var(--ink);text-decoration:none;min-height:44px}
+.links{display:flex;gap:4px 24px;margin-right:auto}.links a,.me a,.plain{color:var(--ink);text-decoration:none;line-height:44px;border:0;background:none;padding:0;cursor:pointer;white-space:nowrap}
+.links a:hover,.me a:hover,.plain:hover,.me [aria-current]{color:var(--act)}
+.me{display:flex;align-items:center;gap:4px 20px;margin-left:auto}
+.go,.me .go{display:inline-block;background:var(--act);color:var(--onact);padding:0 18px;line-height:44px;border-radius:8px;font-weight:500;text-decoration:none}.go:hover,.me .go:hover{background:#095c6b;color:var(--onact)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 48px;padding:36px clamp(16px,5vw,72px) 44px;border-top:1px solid var(--hair);color:var(--soft);font-size:16px}.foot b{color:var(--ink)}.foot p{margin:0}.foot nav{display:flex;flex-wrap:wrap;gap:0 24px}.foot a{color:var(--soft);line-height:44px;text-decoration:none}.foot a:hover{color:var(--act)}
+@media(max-width:430px){.brand img{display:none}}
+@media(max-width:760px){.links{display:none}.top{gap:8px 14px}.brand{font-size:17px;white-space:nowrap}.me{gap:4px 14px;font-size:16px}.go,.me .go{padding:0 13px}}

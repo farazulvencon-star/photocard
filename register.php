@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/inc/lib.php';
-if (me()) go('index.php');
+if (me()) go('card.php');
 $name = $login = ''; $open = setting('signup') === '1';
 if ($open && $_SERVER['REQUEST_METHOD'] === 'POST') {
   need_csrf(); $name = post('name', 80); $login = post('login', 120); $id = clean_login($login); $pass = is_string($_POST['pass'] ?? null) ? $_POST['pass'] : ''; $cap = (int)setting('signup_per_ip');
@@ -10,7 +10,7 @@ if ($open && $_SERVER['REQUEST_METHOD'] === 'POST') {
   elseif ($cap && tried('signup', ip(), 86400) >= $cap) flash('এই ইন্টারনেট সংযোগ থেকে আজ আর নতুন অ্যাকাউন্ট খোলা যাবে না।', true);
   else try {
     q('INSERT INTO users (name, login, pass, created_at) VALUES (?, ?, ?, ?)', [$name, $id, password_hash($pass, PASSWORD_DEFAULT), now()]);
-    attempt('signup', ip()); sign_in(row('SELECT * FROM users WHERE login = ?', [$id])); go('index.php');
+    attempt('signup', ip()); sign_in(row('SELECT * FROM users WHERE login = ?', [$id])); go('card.php');
   } catch (PDOException $e) { if ($e->getCode() !== '23000') throw $e; flash('এই নম্বর বা ইমেইলে অ্যাকাউন্ট আছে। লগইন করুন।', true); }
 }
 page_top('ফ্রি অ্যাকাউন্ট খুলুন');

@@ -40,5 +40,22 @@ const Samples = (() => {
     c.fillStyle = 'rgba(255,240,200,.5)'; for (let i = 0; i < 60; i++) { const y = 620 + rnd() * 640, w = 30 + rnd() * 110; c.fillRect(rnd() * 1200, y, w, 4); }
     boat(c, 560, 860, 1.25); boat(c, 980, 660, .42);
   });
-  return { field, river };
+  const rain = () => cv(c => { // বৃষ্টির শহর
+    sky(c, '#5d7688', '#b9c9cf'); const w = [['#6f8693', 300], ['#4f6675', 420], ['#3b505e', 560]];
+    w.forEach(([col, y], r) => { for (let x = -20; x < 1200;) { const bw = 90 + rnd() * 110, bh = y + rnd() * 170; c.fillStyle = col; c.fillRect(x, bh, bw, 1300); if (r) { c.fillStyle = 'rgba(255,221,140,.75)'; for (let a = 16; a < bw - 20; a += 28) for (let b = 24; b < 420; b += 44) if (rnd() > .55) c.fillRect(x + a, bh + b, 13, 20); } x += bw + 8; } });
+    c.fillStyle = '#39454d'; c.fillRect(0, 960, 1200, 340); c.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 20; x < 1200; x += 170) c.fillRect(x, 1130, 90, 9);
+    c.fillStyle = '#c23b34'; c.beginPath(); c.roundRect(110, 730, 520, 300, 26); c.fill(); c.fillStyle = '#f3e3b0'; c.fillRect(110, 890, 520, 26); c.fillStyle = '#d6ebf0'; for (let i = 0; i < 5; i++) c.fillRect(138 + i * 96, 766, 78, 96); c.fillStyle = '#15191c'; for (const x of [220, 520]) { c.beginPath(); c.arc(x, 1030, 48, 0, 7); c.fill(); }
+    for (const [x, y, s, col] of [[800, 880, 1, '#e9a71c'], [980, 930, 1.25, '#1f8a8c']]) { c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = '#26323a'; c.beginPath(); c.roundRect(-30, 0, 60, 130, 16); c.fill(); c.fillRect(-22, 120, 16, 66); c.fillRect(8, 120, 16, 66); c.fillStyle = '#9a6238'; c.beginPath(); c.arc(0, -20, 22, 0, 7); c.fill(); c.strokeStyle = '#26323a'; c.lineWidth = 6; c.beginPath(); c.moveTo(26, 40); c.lineTo(26, -70); c.stroke(); c.fillStyle = col; c.beginPath(); c.arc(10, -52, 92, Math.PI, 0); c.fill(); c.restore(); }
+    c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 3; for (let i = 0; i < 260; i++) { const x = rnd() * 1240, y = rnd() * 1300; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 12, y + 44); c.stroke(); }
+  });
+  const pitch = () => cv(c => { // ক্রিকেট মাঠ
+    sky(c, '#2f5f9e', '#a8cbe6'); c.fillStyle = '#44566a'; c.beginPath(); c.moveTo(0, 420); c.quadraticCurveTo(600, 300, 1200, 420); c.lineTo(1200, 680); c.lineTo(0, 680); c.fill();
+    const col = ['#e4c04a', '#d9534a', '#f2f2ee', '#3d8f5a', '#7fb2d9']; for (let y = 400; y < 660; y += 21) for (let x = 6; x < 1200; x += 19) { if (y < 330 + Math.abs(x - 600) * .16 + 60) continue; c.fillStyle = col[Math.floor(rnd() * 5)]; c.beginPath(); c.arc(x + rnd() * 5, y + rnd() * 6, 7, 0, 7); c.fill(); }
+    c.strokeStyle = '#dfe6ea'; c.lineWidth = 10; for (const x of [120, 1080]) { c.beginPath(); c.moveTo(x, 640); c.lineTo(x, 130); c.stroke(); c.fillStyle = '#fff8d8'; c.fillRect(x - 70, 80, 140, 74); }
+    c.fillStyle = '#4c9a4a'; c.fillRect(0, 670, 1200, 630); for (let i = 0; i < 6; i += 2) { c.fillStyle = '#57a854'; c.fillRect(i * 200, 670, 200, 630); }
+    c.fillStyle = '#d9bd83'; c.beginPath(); c.moveTo(470, 760); c.lineTo(730, 760); c.lineTo(900, 1300); c.lineTo(300, 1300); c.fill(); c.fillStyle = '#f7f0dc'; for (const x of [700, 724, 748]) c.fillRect(x, 850, 9, 150);
+    c.save(); c.translate(520, 830); c.strokeStyle = '#f5f5f2'; c.lineCap = 'round'; c.lineWidth = 46; c.beginPath(); c.moveTo(-10, 150); c.lineTo(-60, 320); c.moveTo(20, 150); c.lineTo(80, 310); c.stroke(); c.fillStyle = '#1d6b45'; c.beginPath(); c.roundRect(-58, -20, 116, 190, 34); c.fill(); c.strokeStyle = '#1d6b45'; c.lineWidth = 34; c.beginPath(); c.moveTo(40, 10); c.lineTo(110, -50); c.stroke(); c.strokeStyle = '#8a5230'; c.lineWidth = 24; c.beginPath(); c.moveTo(110, -50); c.lineTo(140, -96); c.stroke(); c.strokeStyle = '#e3b978'; c.lineWidth = 34; c.beginPath(); c.moveTo(150, -110); c.lineTo(250, -270); c.stroke(); c.fillStyle = '#8a5230'; c.beginPath(); c.arc(0, -66, 38, 0, 7); c.fill(); c.fillStyle = '#c23b34'; c.beginPath(); c.arc(0, -76, 44, Math.PI, 0); c.fill(); c.fillRect(0, -84, 60, 13); c.restore();
+    c.fillStyle = '#b4232c'; c.beginPath(); c.arc(960, 420, 17, 0, 7); c.fill();
+  });
+  return { field, river, rain, pitch };
 })();

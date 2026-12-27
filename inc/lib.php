@@ -177,11 +177,24 @@ function grant(int $uid, string $plan, int $days, int $cards): void {
 require __DIR__ . '/pay.php';
 
 // ---------- পেজের খোলস ----------
-function page_top(string $title, string $h1 = ''): void {
-  $u = me(); $f = flash(); ?><!DOCTYPE html>
-<html lang="bn"><head><meta charset="utf-8"><title><?= e($title) ?> | <?= e(setting('site_name')) ?></title><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/account.css"></head><body>
-<header class="top"><a class="name" href="index.php"><?= e(setting('site_name')) ?></a><nav><?php if ($u): ?><a href="index.php">কার্ড বানান</a><?php if ($u['role'] === 'admin'): ?><a href="admin/">অ্যাডমিন</a><?php endif ?><form method="post" action="logout.php"><?= csrf_field() ?><button>লগআউট</button></form><?php else: ?><a href="login.php">লগইন</a><?php if (setting('signup') === '1'): ?><a href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?></nav></header>
+function v(string $f): string { return $f . '?v=' . (@filemtime(ROOT . '/' . $f) ?: 1); } // ফাইল বদলালে ব্রাউজার নতুনটি নেয়
+function head(string $title, array $css, string $desc = ''): void { ?><!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><title><?= e($title) ?></title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff">
+<?php if ($desc): ?><meta name="description" content="<?= e($desc) ?>"><meta property="og:title" content="<?= e($title) ?>"><meta property="og:description" content="<?= e($desc) ?>"><meta property="og:type" content="website"><meta property="og:image" content="<?= e(site_url()) ?>/img/share.png">
+<?php endif ?><link rel="icon" href="<?= v('img/icon.svg') ?>" type="image/svg+xml"><link rel="stylesheet" href="<?= v('css/fonts.css') ?>"><link rel="stylesheet" href="<?= v('css/base.css') ?>"><?php foreach ($css as $c): ?><link rel="stylesheet" href="<?= v("css/$c.css") ?>"><?php endforeach ?></head>
+<?php }
+/* সব পেজের একই মাথা। অ্যাডমিন প্যানেলের কোনো লিংক সাইটে দেখানো হয় না। */
+function site_header(string $on = ''): void { $u = me(); $L = ['index.php#templates' => 'টেমপ্লেট', 'index.php#price' => 'দাম', 'index.php#faq' => 'প্রশ্নোত্তর']; ?>
+<?php if (setting('notice') !== ''): ?><p class="notice"><?= e(setting('notice')) ?></p><?php endif ?>
+<header class="top"><a class="brand" href="index.php"><img src="<?= v('img/icon.svg') ?>" width="30" height="30" alt=""><?= e(setting('site_name')) ?></a>
+<nav class="links" aria-label="সাইটের অংশ"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>"><?= $t ?></a><?php endforeach ?></nav>
+<div class="me"><?php if ($u): ?><a id="mine" href="account.php"<?= $on === 'account' ? ' aria-current="page"' : '' ?>>আমার অ্যাকাউন্ট</a><?php if ($on === 'account'): ?><form method="post" action="logout.php"><?= csrf_field() ?><button class="plain">লগআউট</button></form><?php endif; if ($on !== 'card'): ?><a class="go" href="card.php">কার্ড বানান</a><?php endif; else: ?><a href="login.php"<?= $on === 'login' ? ' aria-current="page"' : '' ?>>লগইন</a><?php if (setting('signup') === '1'): ?><a class="go" href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?></div></header>
+<?php }
+function site_footer(): void { ?><footer class="foot"><div><b><?= e(setting('site_name')) ?></b><p>সাংবাদিক ও সংবাদমাধ্যমের ফটোকার্ড বানানোর সাইট।</p></div>
+<nav aria-label="আরও"><a href="card.php">কার্ড বানান</a><a href="index.php#templates">টেমপ্লেট</a><a href="index.php#price">দাম</a><a href="index.php#faq">প্রশ্নোত্তর</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
+<?php if (setting('contact')): ?><p>যোগাযোগ<br><b><?= e(setting('contact')) ?></b></p><?php endif ?></footer><?php }
+function page_top(string $title, string $h1 = '', string $on = ''): void {
+  $f = flash(); head($title . ' | ' . setting('site_name'), ['account']); echo '<body>'; site_header($on); ?>
 <main class="page"><h1><?= e($h1 ?: $title) ?></h1><?php if ($f): ?><p class="flash<?= $f[1] ? ' bad' : '' ?>" role="status"><?= e($f[0]) ?></p><?php endif;
 }
-function page_end(): void { echo '</main></body></html>'; }
+function page_end(): void { echo '</main>'; site_footer(); echo '</body></html>'; }

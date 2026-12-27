@@ -52,5 +52,5 @@ window.CardGate = window.CARD_ME && (() => {
   }
   addEventListener('pagehide', () => send(true));
   show();
-  return { locked, mark, spend, brand, site: M.site, uid: M.uid, saved: M.brand, open: M.open, seed: () => base = ['', ''] };
+  return { locked, mark, spend, brand, site: M.site, uid: M.uid, saved: M.brand, open: M.open, want: M.tpl, seed: () => base = ['', ''] };
 })();

@@ -51,7 +51,7 @@ function tx(callable $f) { db()->beginTransaction(); try { $r = $f(); db()->comm
 const DEFAULTS = [
   'site_name' => 'ফটোকার্ড মেকার', 'notice' => '', 'signup' => '1', 'signup_per_ip' => '10',
   'premium_on' => '1', 'free_limit' => '5', 'free_period' => 'once', 'watermark' => '1',
-  'pay_bkash' => '', 'pay_nagad' => '', 'pay_rocket' => '', 'pay_help' => 'নিচের যেকোনো নম্বরে টাকা পাঠিয়ে ফর্মটি পূরণ করুন। যাচাই করে প্রিমিয়াম চালু করা হবে।', 'contact' => '', 'auto_on' => '0', 'auto_max' => '2000', 'tpl_rules' => '{}', 'docs_rule' => 'login', 'docs_off' => '',
+  'pay_bkash' => '', 'pay_nagad' => '', 'pay_rocket' => '', 'pay_help' => 'নিচের যেকোনো নম্বরে টাকা পাঠিয়ে ফর্মটি পূরণ করুন। যাচাই করে প্রিমিয়াম চালু করা হবে।', 'contact' => '', 'auto_on' => '0', 'auto_max' => '2000', 'tpl_rules' => '{}', 'tools_rule' => 'login', 'tools_free' => '10', 'tools_off' => '', 'docs_rule' => 'login', 'docs_off' => '',
 ];
 function settings(bool $fresh = false): array {
   static $s; if ($s === null || $fresh) { $s = DEFAULTS; foreach (rows('SELECT k, v FROM settings') as $r) $s[$r['k']] = $r['v']; }
@@ -179,6 +179,7 @@ function grant(int $uid, string $plan, int $days, int $cards): void {
 require __DIR__ . '/pay.php';
 require __DIR__ . '/parts.php';
 require __DIR__ . '/docs.php';
+require __DIR__ . '/tools.php';
 
 // ---------- পেজের খোলস ----------
 function v(string $f): string { return $f . '?v=' . (@filemtime(ROOT . '/' . $f) ?: 1); } // ফাইল বদলালে ব্রাউজার নতুনটি নেয়
@@ -188,15 +189,15 @@ function head(string $title, array $css, string $desc = ''): void { ?><!DOCTYPE 
 <?php endif ?><link rel="icon" href="<?= v('img/icon.svg') ?>" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon-192.png"><link rel="manifest" href="manifest.php"><script>/* স্প্ল্যাশ একবার ব্রাউজার খুললে একবারই */try{sessionStorage.seen?document.documentElement.classList.add('seen'):sessionStorage.seen=1}catch{document.documentElement.classList.add('seen')}</script><link rel="stylesheet" href="<?= v('css/fonts.css') ?>"><link rel="stylesheet" href="<?= v('css/base.css') ?>"><?php foreach ($css as $c): ?><link rel="stylesheet" href="<?= v("css/$c.css") ?>"><?php endforeach ?></head>
 <?php }
 /* সব পেজের একই মাথা। অ্যাডমিন প্যানেলের কোনো লিংক সাইটে দেখানো হয় না। */
-function site_header(string $on = ''): void { $u = me(); $L = ['photocard' => 'ফটোকার্ড', 'docs' => 'দোকানের কাজ', 'templates' => 'টেমপ্লেট', 'pricing' => 'দাম', 'help' => 'সাহায্য', 'contact' => 'যোগাযোগ']; ?>
+function site_header(string $on = ''): void { $u = me(); $L = ['photocard' => 'ফটোকার্ড', 'docs' => 'দোকানের কাজ', 'tools' => 'টুলস', 'templates' => 'টেমপ্লেট', 'pricing' => 'দাম', 'help' => 'সাহায্য', 'contact' => 'যোগাযোগ']; ?>
 <?php if ($on === 'home' || $on === 'card'): ?><div class="splash" aria-hidden="true"><svg viewBox="0 0 120 120" width="112" height="112"><defs><clipPath id="sc"><rect x="14" y="14" width="92" height="92" rx="16"/></clipPath></defs><rect class="s1" x="14" y="14" width="92" height="92" rx="16"/><g clip-path="url(#sc)"><circle class="s2" cx="44" cy="40" r="9"/><path class="s3" d="M8 78 38 54l16 13 26-29 34 36v40H8z"/><rect class="s4" x="14" y="76" width="92" height="30"/></g><path class="s5" d="M28 86h64"/><path class="s6" d="M28 96h40"/></svg><b><?= e(setting('site_name')) ?></b></div><?php endif ?>
 <?php if (setting('notice') !== ''): ?><p class="notice"><?= e(setting('notice')) ?></p><?php endif ?>
 <header class="top"><a class="brand" href="index.php"><img src="<?= v('img/icon.svg') ?>" width="30" height="30" alt=""><?= e(setting('site_name')) ?></a>
 <nav class="links" aria-label="সাইটের অংশ"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>.php"<?= $on === $h ? ' aria-current="page"' : '' ?>><?= $t ?></a><?php endforeach ?></nav>
 <div class="me"><?php if ($u): ?><a id="mine" href="account.php"<?= $on === 'account' ? ' aria-current="page"' : '' ?>>আমার অ্যাকাউন্ট</a><?php if ($on === 'account'): ?><form method="post" action="logout.php"><?= csrf_field() ?><button class="plain">লগআউট</button></form><?php endif; if (in_array($on, ['photocard', 'templates'], true)): ?><a class="go" href="card.php">কার্ড বানান</a><?php endif; else: ?><a href="login.php"<?= $on === 'login' ? ' aria-current="page"' : '' ?>>লগইন</a><?php if (setting('signup') === '1'): ?><a class="go" href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?><details class="menu"><summary aria-label="মেনু"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="মেনু"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>.php"><?= $t ?></a><?php endforeach ?></nav></details></div></header>
 <?php }
-function site_footer(): void { ?><footer class="foot"><div><b><?= e(setting('site_name')) ?></b><p>ফটোকার্ড, আবেদন, চুক্তিপত্র, সিভি ও ছবির কাজ এক জায়গায়।</p></div>
-<nav aria-label="আরও"><a href="photocard.php">ফটোকার্ড</a><a href="docs.php">দোকানের কাজ</a><a href="templates.php">টেমপ্লেট</a><a href="pricing.php">দাম</a><a href="help.php">সাহায্য</a><a href="about.php">আমাদের সম্পর্কে</a><a href="contact.php">যোগাযোগ</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
+function site_footer(): void { ?><footer class="foot"><div><b><?= e(setting('site_name')) ?></b><p>ফটোকার্ড, দোকানের কাগজ, PDF আর ছবির কাজ এক জায়গায়।</p></div>
+<nav aria-label="আরও"><a href="photocard.php">ফটোকার্ড</a><a href="docs.php">দোকানের কাজ</a><a href="tools.php">টুলস</a><a href="templates.php">টেমপ্লেট</a><a href="pricing.php">দাম</a><a href="help.php">সাহায্য</a><a href="about.php">আমাদের সম্পর্কে</a><a href="contact.php">যোগাযোগ</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
 <?php if (setting('contact')): ?><p>যোগাযোগ<br><b><?= e(setting('contact')) ?></b></p><?php endif ?></footer><?php }
 function page_top(string $title, string $h1 = '', string $on = ''): void {
   $f = flash(); head($title . ' | ' . setting('site_name'), ['account']); echo '<body>'; site_header($on); ?>

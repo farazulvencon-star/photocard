@@ -185,6 +185,21 @@ CREATE TABLE IF NOT EXISTS `doc_uses` (
   PRIMARY KEY (`doc`, `day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- কোন টুল কোন দিন কতবার ব্যবহার হয়েছে, আর কার দিনের ফ্রি ব্যবহার কত
+CREATE TABLE IF NOT EXISTS `tool_uses` (
+  `tool` VARCHAR(30) NOT NULL,
+  `day` DATE NOT NULL,
+  `n` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`tool`, `day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `tool_days` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `day` DATE NOT NULL,
+  `n` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`, `day`),
+  CONSTRAINT `fk_tooldays_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- শুরুর সেটিংস
 INSERT IGNORE INTO `settings` (`k`, `v`) VALUES
 ('site_name', 'ফটোকার্ড মেকার'),
@@ -204,6 +219,9 @@ INSERT IGNORE INTO `settings` (`k`, `v`) VALUES
 ('auto_max', '2000'),
 ('tpl_rules', '{}'),
 ('docs_rule', 'login'),
+('tools_rule', 'login'),
+('tools_free', '10'),
+('tools_off', ''),
 ('docs_off', '');
 
 -- নমুনা প্যাকেজ, বন্ধ অবস্থায়; দাম ঠিক করে অ্যাডমিন থেকে চালু করুন

@@ -32,6 +32,7 @@ elseif ($do === 'templates') {
   if (!$on) flash('অন্তত একটি টেমপ্লেট চালু রাখুন।', true); else { save_setting('tpl_rules', json_encode((object)$r)); logit('টেমপ্লেটের নিয়ম বদল'); flash('টেমপ্লেটের নিয়ম সেভ হয়েছে।'); }
 }
 elseif ($do === 'docs') { $r = post('docs_rule'); $on = is_array($_POST['on'] ?? null) ? $_POST['on'] : []; save_setting('docs_rule', in_array($r, ['all', 'login', 'premium'], true) ? $r : 'login'); save_setting('docs_off', implode(',', array_keys(array_diff_key(docs(true), $on)))); logit('দোকানের কাজের নিয়ম বদল'); flash('দোকানের কাজের নিয়ম সেভ হয়েছে।'); }
+elseif ($do === 'tools') { $r = post('tools_rule'); $on = is_array($_POST['on'] ?? null) ? $_POST['on'] : []; save_setting('tools_rule', isset(TOOL_RULES[$r]) ? $r : 'login'); save_setting('tools_free', (string)post_int('tools_free', 0, 100000)); save_setting('tools_off', implode(',', array_keys(array_diff_key(TOOLS, $on)))); logit('টুলসের নিয়ম বদল'); flash('টুলসের নিয়ম সেভ হয়েছে।'); }
 elseif ($do === 'auto') { save_setting('auto_on', isset($_POST['auto_on']) ? '1' : '0'); save_setting('auto_max', (string)post_int('auto_max', 0, 10000000)); logit('অটো ভেরিফাই ' . (isset($_POST['auto_on']) ? 'চালু' : 'বন্ধ')); flash('অটো ভেরিফাইয়ের নিয়ম সেভ হয়েছে।'); }
 elseif ($do === 'dev_add') {
   $s = bin2hex(random_bytes(32)); q('INSERT INTO devices (name, secret, created_at) VALUES (?, ?, ?)', [$n = post('name', 60) ?: 'পেমেন্ট ফোন', $s, now()]);

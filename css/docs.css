@@ -24,3 +24,4 @@
 @media(min-width:961px){.docbar .main{flex:none;min-width:190px}}
 @media(max-width:960px){.docbar button,.docbar .main{flex:1 1 auto}}
 @media(max-width:430px){.docbar{gap:6px}.docbar button{padding:0 9px}}
+p.more{border:0;padding:0;margin-top:26px}

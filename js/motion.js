@@ -16,6 +16,8 @@
   $$('.steps li').forEach((e, i) => plan.set(e, { k: up, d: innerWidth > 860 ? i * 170 : 0, ms: 700 }));
   $$('.gal a').forEach((e, i) => plan.set(e, { k: deal(i), d: (i % cols) * 100, ms: 800 }));
   $$('.pop a').forEach((e, i) => plan.set(e, { k: up, d: (i % cols) * 70, ms: 600 }));
+  set($$('.launch > h1, .launch > .lead, .launch > .findbar, .launch > .chips'), up, 90);
+  $$('.launch section').forEach(e => plan.set(e, { k: up, d: 0, ms: 600 }));
   $$('.papers a').forEach((e, i) => plan.set(e, { k: deal(i), d: (i % 5) * 90, ms: 800 }));
   $$('.duo > *').forEach((e, i) => plan.set(e, { k: cols === 4 && i ? right : left, d: 0, ms: 700 }));
   set($$('.feat > div'), i => cols === 4 && i % 2 ? right : left);

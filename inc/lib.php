@@ -180,6 +180,7 @@ require __DIR__ . '/pay.php';
 require __DIR__ . '/parts.php';
 require __DIR__ . '/docs.php';
 require __DIR__ . '/tools.php';
+require __DIR__ . '/tiles.php';
 
 // ---------- পেজের খোলস ----------
 function v(string $f): string { return $f . '?v=' . (@filemtime(ROOT . '/' . $f) ?: 1); } // ফাইল বদলালে ব্রাউজার নতুনটি নেয়

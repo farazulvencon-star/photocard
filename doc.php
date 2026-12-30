@@ -6,7 +6,7 @@ $d = docs($u && $u['role'] === 'admin')[$id] ?? null; if (!$d || isset(DOC_TOOLS
 $ME = ['doc' => $id, 'user' => (bool)$u, 'signup' => setting('signup') === '1', 'csrf' => csrf(), 'people' => $u ? doc_people((int)$u['id']) : [], 'saved' => $saved, 'sid' => $sid];
 head($d[0] . ' | ' . setting('site_name'), ['style', 'paper', 'docs'], $d[0] . ' বানান ও প্রিন্ট করুন।'); ?>
 <style id="page-css"></style><body class="docpage"><?php site_header('docs') ?>
-<main class="maker"><div class="ask"><a class="back" href="docs.php">সব কাগজ</a><h1><?= e($d[0]) ?></h1><button type="button" class="mini" id="fresh">নতুন গ্রাহক, সব খালি করুন</button>
+<main class="maker"><div class="ask"><a class="back" href="group.php?g=<?= $d[1] ?>"><?= e(SUITES[$d[1]][0] ?? 'সব কাগজ') ?></a><h1><?= e($d[0]) ?></h1><button type="button" class="mini" id="fresh">নতুন গ্রাহক, সব খালি করুন</button>
 <form id="fields" onsubmit="return false" autocomplete="off"></form>
 <details class="paperset"<?= $st ? ' open' : '' ?>><summary>কাগজ ও লেখার মাপ</summary><div class="fs"><?php if ($st): ?>
 <div class="f half"><label for="paper">কোথায় ছাপবেন</label><select id="paper"><option value="legal">স্ট্যাম্প পেপারে (লিগ্যাল মাপ)</option><option value="a4">সাদা এ৪ কাগজে</option></select></div>

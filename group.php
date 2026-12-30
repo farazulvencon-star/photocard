@@ -1,0 +1,7 @@
+<?php
+/* একটি বড় টুলের ভেতরের সব কাজ: ?g=বিভাগ */
+require __DIR__ . '/inc/lib.php'; $g = is_string($_GET['g'] ?? null) ? $_GET['g'] : ''; $G = tile_groups(); if (!isset(SUITES[$g], $G[$g])) go('index.php'); [$n, $l] = SUITES[$g];
+head($n . ' | ' . setting('site_name'), ['home', 'docs', 'tools'], $l . '।'); ?>
+<body><?php site_header($g === 'card' ? 'photocard' : (str_starts_with($g, 't-') ? 'tools' : 'docs')) ?><main><section class="wrap ghead"><div><a class="back" href="index.php">সব টুল</a><h1><?= $n ?></h1><p><?= $l ?>। যেটি দরকার সেটিতে চাপ দিন।</p><?php if ($g === 'card'): ?><p class="links2"><a class="ghost" href="templates.php">সব <?= bn(count(live_templates())) ?>টি টেমপ্লেট দেখুন</a></p><?php endif ?></div><img src="<?= v("img/tools/$g.webp") ?>" width="1080" height="660" alt=""></section>
+<section class="wrap gbody g-<?= $g ?>"><div class="tiles"><?php foreach ($G[$g][1] as [$h, $a, $b, $i, $w]) tile($h, $g, $a, $b, $i, $w) ?></div>
+<h2>অন্য টুল</h2><div class="suites small"><?php $o = array_diff_key(array_intersect_key(SUITES, $G), [$g => 1]); $at = array_search($g, array_keys(SUITES), true); $o = array_slice(array_merge(array_slice($o, $at, null, true), $o), 0, 4, true); foreach ($o as $k => [$a]): ?><a class="suite" href="group.php?g=<?= $k ?>"><img src="<?= v("img/tools/$k.webp") ?>" width="1080" height="660" alt="" loading="lazy"><span class="t"><b><?= $a ?></b></span></a><?php endforeach ?></div></section></main><?php site_footer() ?></body></html>

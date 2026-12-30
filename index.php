@@ -1,15 +1,14 @@
 <?php
-/* মূল পাতা: সব কাজ টাইল আকারে, বিভাগ ধরে পরপর */
+/* মূল পাতা: বড় টুলগুলো ছবিসহ, ভেতরের কাজ group.php-তে */
 require __DIR__ . '/inc/lib.php';
 $u = me(); $on = is_on(); $G = tile_groups(); $T = live_templates(); $D = docs(); $K = tools(); $free = (int)setting('free_limit');
 head(setting('site_name') . ': ফটোকার্ড, দোকানের কাগজ, PDF ও ছবির টুল', ['home', 'paper', 'docs', 'tools'], 'নিউজ ফটোকার্ড, আবেদন, চুক্তিপত্র, সিভি, PDF ও ছবির কাজ। ঘর ভরুন, প্রিন্ট বা ডাউনলোড করুন।'); ?>
 <body class="home"><?php site_header('home') ?>
 <main>
-<section class="wrap tasks launch"><h1>কী কাজ করতে চান?</h1><p class="lead">নিচ থেকে কাজটি বাছুন, তথ্য বা ফাইল দিন, তারপর প্রিন্ট বা ডাউনলোড করুন।</p>
-<div class="findbar"><input id="find" type="search" placeholder="যেমন: জিডি, KB কমানো, বিজয়" aria-label="কাজ খুঁজুন" autocomplete="off"></div>
-<div class="chips" role="group" aria-label="বিভাগ"><button type="button" data-cat-f="" aria-pressed="true">সব</button><?php foreach ($G as $k => [$n]): ?><button type="button" data-cat-f="<?= $k ?>" aria-pressed="false"><?= $n ?></button><?php endforeach ?></div>
-<?php foreach ($G as $k => [$n, $x]): ?><section class="g-<?= $k ?>"><h2><?= $n ?></h2><div class="tiles"><?php foreach ($x as [$h, $a, $l, $i, $w]) tile($h, $k, $a, $l, $i, "$w $n") ?></div></section>
-<?php endforeach ?><p id="none" hidden>এই নামে কিছু নেই। অন্য নামে খুঁজুন, বা <a href="doc.php?d=abedon">যেকোনো আবেদন</a> নিজের মতো লিখুন।</p></section>
+<section class="wrap tasks launch"><h1>কোন টুল লাগবে?</h1><p class="lead">টুলের ছবিতে চাপ দিন। ভেতরে সেই টুলের সব কাজ পাবেন।</p>
+<div class="findbar"><input id="find" type="search" data-late placeholder="যেমন: জিডি, KB কমানো, বিজয়" aria-label="কাজ খুঁজুন" autocomplete="off"></div>
+<div class="suites" id="suites"><?php $n = 0; foreach (SUITES as $k => [$a, $l]): if (empty($G[$k])) continue; ?><a class="suite" href="group.php?g=<?= $k ?>"><img src="<?= v("img/tools/$k.webp") ?>" width="1080" height="660" alt=""<?= $n++ > 5 ? ' loading="lazy"' : '' ?>><span class="t"><b><?= $a ?></b><span><?= $l ?></span><em><?= bn(count($G[$k][1])) ?>টি কাজ</em></span></a><?php endforeach ?></div>
+<div class="tiles" id="hits" hidden><?php foreach ($G as $k => [$n, $x]) foreach ($x as [$h, $a, $l, $i, $w]) tile($h, $k, $a, $l, $i, "$w $n " . (SUITES[$k][0] ?? '')) ?></div><p id="none" hidden>এই নামে কিছু নেই। অন্য নামে খুঁজুন, বা <a href="doc.php?d=abedon">যেকোনো আবেদন</a> নিজের মতো লিখুন।</p></section>
 
 <section class="wrap" aria-label="এক নজরে"><div class="nums"><div><b><?= bn(count($T)) ?></b><span>ফটোকার্ড টেমপ্লেট</span></div><div><b><?= bn(count($D)) ?></b><span>দোকানের কাজ</span></div><div><b><?= bn(count($K)) ?></b><span>PDF, ছবি ও লেখার টুল</span></div><?php if ($on && $free): ?><div><b><?= num($free) ?></b><span><?= ['day' => 'ফ্রি ফটোকার্ড, প্রতিদিন', 'month' => 'ফ্রি ফটোকার্ড, প্রতি মাসে'][setting('free_period')] ?? 'ফ্রি ফটোকার্ড' ?></span></div><?php endif ?></div></section>
 

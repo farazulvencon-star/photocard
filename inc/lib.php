@@ -51,7 +51,7 @@ function tx(callable $f) { db()->beginTransaction(); try { $r = $f(); db()->comm
 const DEFAULTS = [
   'site_name' => 'ফটোকার্ড মেকার', 'notice' => '', 'signup' => '1', 'signup_per_ip' => '10',
   'premium_on' => '1', 'free_limit' => '5', 'free_period' => 'once', 'watermark' => '1',
-  'pay_bkash' => '', 'pay_nagad' => '', 'pay_rocket' => '', 'pay_help' => 'নিচের যেকোনো নম্বরে টাকা পাঠিয়ে ফর্মটি পূরণ করুন। যাচাই করে প্রিমিয়াম চালু করা হবে।', 'contact' => '', 'auto_on' => '0', 'auto_max' => '2000', 'tpl_rules' => '{}', 'tools_rule' => 'login', 'tools_free' => '10', 'tools_off' => '', 'docs_rule' => 'login', 'docs_off' => '',
+  'pay_bkash' => '', 'pay_nagad' => '', 'pay_rocket' => '', 'pay_help' => 'নিচের যেকোনো নম্বরে টাকা পাঠিয়ে ফর্মটি পূরণ করুন। যাচাই করে প্রিমিয়াম চালু করা হবে।', 'contact' => '', 'auto_on' => '0', 'auto_max' => '2000', 'tpl_rules' => '{}', 'shop_on' => '0', 'shop_rule' => 'login', 'shop_file_mb' => '25', 'shop_files' => '10', 'shop_space_mb' => '1000', 'shop_secret' => '', 'tools_rule' => 'login', 'tools_free' => '10', 'tools_off' => '', 'docs_rule' => 'login', 'docs_off' => '',
 ];
 function settings(bool $fresh = false): array {
   static $s; if ($s === null || $fresh) { $s = DEFAULTS; foreach (rows('SELECT k, v FROM settings') as $r) $s[$r['k']] = $r['v']; }
@@ -181,6 +181,7 @@ require __DIR__ . '/parts.php';
 require __DIR__ . '/docs.php';
 require __DIR__ . '/tools.php';
 require __DIR__ . '/tiles.php';
+foreach (['tenant', 'store', 'jobs'] as $x) require __DIR__ . "/$x.php"; unset($x);
 
 // ---------- পেজের খোলস ----------
 function v(string $f): string { return $f . '?v=' . (@filemtime(ROOT . '/' . $f) ?: 1); } // ফাইল বদলালে ব্রাউজার নতুনটি নেয়
@@ -198,7 +199,7 @@ function site_header(string $on = ''): void { $u = me(); $L = ['photocard' => '�
 <div class="me"><?php if ($u): ?><a id="mine" href="account.php"<?= $on === 'account' ? ' aria-current="page"' : '' ?>>আমার অ্যাকাউন্ট</a><?php if ($on === 'account'): ?><form method="post" action="logout.php"><?= csrf_field() ?><button class="plain">লগআউট</button></form><?php endif; if (in_array($on, ['photocard', 'templates'], true)): ?><a class="go" href="card.php">কার্ড বানান</a><?php endif; else: ?><a href="login.php"<?= $on === 'login' ? ' aria-current="page"' : '' ?>>লগইন</a><?php if (setting('signup') === '1'): ?><a class="go" href="register.php">অ্যাকাউন্ট খুলুন</a><?php endif; endif ?><details class="menu"><summary aria-label="মেনু"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary><nav aria-label="মেনু"><?php foreach ($L as $h => $t): ?><a href="<?= $h ?>.php"><?= $t ?></a><?php endforeach ?></nav></details></div></header>
 <?php }
 function site_footer(): void { ?><footer class="foot"><div><b><?= e(setting('site_name')) ?></b><p>ফটোকার্ড, দোকানের কাগজ, PDF আর ছবির কাজ এক জায়গায়।</p></div>
-<nav aria-label="আরও"><a href="photocard.php">ফটোকার্ড</a><a href="docs.php">দোকানের কাজ</a><a href="tools.php">টুলস</a><a href="templates.php">টেমপ্লেট</a><a href="pricing.php">দাম</a><a href="help.php">সাহায্য</a><a href="about.php">আমাদের সম্পর্কে</a><a href="contact.php">যোগাযোগ</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
+<nav aria-label="আরও"><a href="photocard.php">ফটোকার্ড</a><a href="docs.php">দোকানের কাজ</a><a href="tools.php">টুলস</a><?php if (shop_on()): ?><a href="shop.php">আমার দোকান</a><?php endif ?><a href="templates.php">টেমপ্লেট</a><a href="pricing.php">দাম</a><a href="help.php">সাহায্য</a><a href="about.php">আমাদের সম্পর্কে</a><a href="contact.php">যোগাযোগ</a><a href="policy.php">শর্ত ও গোপনীয়তা</a></nav>
 <?php if (setting('contact')): ?><p>যোগাযোগ<br><b><?= e(setting('contact')) ?></b></p><?php endif ?></footer><?php }
 function page_top(string $title, string $h1 = '', string $on = ''): void {
   $f = flash(); head($title . ' | ' . setting('site_name'), ['account']); echo '<body>'; site_header($on); ?>

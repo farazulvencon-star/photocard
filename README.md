@@ -65,3 +65,20 @@ hPanel-এ **PHP/HTML website** বাছুন (Node.js Web app নয়), ত
 - কাজের কোড `js/tools/`: `kit.js` মূল কাঠামো, `pdf.js`, `img.js`, `text.js`, `make.js`
 - `js/lib/` অন্যদের মুক্ত লাইসেন্সের কোড, লাইসেন্স `js/lib/LICENSES.txt`-এ
 - সব কাজ ব্রাউজারে হয়, ফাইল সার্ভারে আসে না। `tool_uses` ও `tool_days` টেবিল নিজে থেকেই তৈরি হয়
+
+## QR প্রিন্ট অর্ডার
+অ্যাডমিন > দোকান থেকে চালু হয়। চালু না করলে কোনো টেবিল তৈরি হয় না।
+- পেজ: `shop.php` দোকানদার, `shop-setup.php` দাম ও পোস্টার, `o.php?s=কোড` (ছোট লিংক `/o/কোড`) গ্রাহক, `track.php?j=লিংক` টোকেন, `file.php` অনুমতি দেখে ফাইল দেয়, `cron.php` ফাইল মোছে
+- কোড: `inc/tenant.php` দোকান ও দাম, `inc/jobs.php` অর্ডার, `inc/store.php` এনক্রিপ্ট করা ফাইল, `inc/backup.php` ব্যাকআপ
+- টেবিল: `tenants`, `tenant_members`, `shop_prices`, `jobs`, `job_files`, `job_payments`, `audit_logs`
+- ফাইল থাকে কনফিগ ফাইলের পাশে `photocard-files/` ফোল্ডারে। চাবির অর্ধেক সেখানে, অর্ধেক ডেটাবেজে
+
+### ফিরিয়ে নেওয়া
+1. শুধু লুকাতে: অ্যাডমিন > দোকান > বন্ধ করুন। তথ্য থেকে যায়
+2. পুরো মুছতে: ব্যাকআপ নামিয়ে phpMyAdmin থেকে `database/migrations/001-qr-orders-down.sql` চালান, তারপর `photocard-files/` ফোল্ডার মুছুন
+3. আগের অবস্থায় ফিরতে: phpMyAdmin > Import থেকে ব্যাকআপের .sql ফাইল তুলুন
+
+### পরে Windows প্রিন্ট এজেন্ট বসানোর নিয়ম
+- দোকানদার জোড়ার কোড বানাবেন, এজেন্ট একবার সেটি দিয়ে নিজের চাবি পাবে। `tenants.agent_hash`-এ শুধু চাবির হ্যাশ থাকবে
+- এজেন্ট `status = 'approved'` কাজ নেবে: `agent_id`, `agent_at` বসিয়ে `printing`, শেষে `ready`। দুই এজেন্ট একই কাজ যেন না নেয়, তাই UPDATE-এ `agent_id IS NULL` শর্ত থাকবে
+- টাকা আগে নেওয়ার নিয়ম ও `audit_logs` একইভাবে মানতে হবে

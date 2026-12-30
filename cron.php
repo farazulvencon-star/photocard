@@ -1,0 +1,5 @@
+<?php
+/* মেয়াদ শেষের ফাইল মোছা। Hostinger-এর hPanel > Advanced > Cron Jobs থেকে ১০ মিনিট পরপর চালান (কমান্ড: অ্যাডমিন > দোকান পেজে লেখা আছে) */
+define('NO_SESSION', true); require __DIR__ . '/inc/lib.php'; header('Content-Type: text/plain; charset=utf-8');
+if (!shop_on()) exit("off\n"); if (PHP_SAPI !== 'cli' && !hash_equals(cron_key(), is_string($_GET['k'] ?? null) ? $_GET['k'] : '')) { http_response_code(403); exit("no\n"); }
+foreach (clean_all() as $k => $n) echo "$k: $n\n";

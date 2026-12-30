@@ -1,5 +1,6 @@
 Options -Indexes
 RedirectMatch 404 (^|/)(\.git|README\.md$)
+RedirectMatch 302 ^(.*)/o/([a-z0-9]{6,12})/?$ $1/o.php?s=$2
 DirectoryIndex index.php
 ErrorDocument 404 /404.php
 AddType font/woff2 .woff2

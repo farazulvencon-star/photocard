@@ -2,7 +2,7 @@
 define('IN_ADMIN', true);
 require dirname(__DIR__) . '/inc/lib.php';
 $A = me(); if (!$A) go('../login.php'); if ($A['role'] !== 'admin') { http_response_code(403); exit('এই পেজ শুধু অ্যাডমিনের জন্য।'); }
-const PAGES = ['home' => 'সারাংশ', 'orders' => 'পেমেন্ট', 'users' => 'ইউজার', 'auto' => 'অটো ভেরিফাই', 'pricing' => 'দাম ও সীমা', 'templates' => 'টেমপ্লেট', 'docs' => 'দোকানের কাজ', 'tools' => 'টুলস', 'messages' => 'বার্তা', 'site' => 'সাইট'];
+const PAGES = ['home' => 'সারাংশ', 'orders' => 'পেমেন্ট', 'users' => 'ইউজার', 'auto' => 'অটো ভেরিফাই', 'pricing' => 'দাম ও সীমা', 'templates' => 'টেমপ্লেট', 'docs' => 'দোকানের কাজ', 'tools' => 'টুলস', 'shops' => 'দোকান', 'messages' => 'বার্তা', 'site' => 'সাইট'];
 function logit(string $s): void { global $A; q('INSERT INTO logs (admin_id, action, created_at) VALUES (?, ?, ?)', [$A['id'], mb_substr($s, 0, 300), now()]); }
 $p = is_string($_GET['p'] ?? null) ? $_GET['p'] : 'home'; if (!isset(PAGES[$p]) && $p !== 'user') $p = 'home';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') { need_csrf(); require __DIR__ . '/pages/actions.php'; }

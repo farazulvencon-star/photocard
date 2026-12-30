@@ -230,3 +230,6 @@ SELECT * FROM (
   SELECT 'মাসিক' AS `name`, 199 AS `price`, 30 AS `days`, 0 AS `cards`, 'যত খুশি কার্ড' AS `info`, 0 AS `active`, 1 AS `sort`
   UNION ALL SELECT 'বার্ষিক', 1999, 365, 0, 'যত খুশি কার্ড', 0, 2
 ) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `plans`);
+
+-- QR প্রিন্ট অর্ডারের ৭টি টেবিল আলাদা: database/migrations/001-qr-orders.sql
+-- অ্যাডমিন > দোকান থেকে চালু করলে নিজে তৈরি হয়

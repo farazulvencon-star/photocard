@@ -10,7 +10,7 @@ if ($open && $_SERVER['REQUEST_METHOD'] === 'POST') {
   elseif ($cap && tried('signup', ip(), 86400) >= $cap) flash('এই ইন্টারনেট সংযোগ থেকে আজ আর নতুন অ্যাকাউন্ট খোলা যাবে না।', true);
   else try {
     q('INSERT INTO users (name, login, pass, created_at) VALUES (?, ?, ?, ?)', [$name, $id, password_hash($pass, PASSWORD_DEFAULT), now()]);
-    attempt('signup', ip()); sign_in(row('SELECT * FROM users WHERE login = ?', [$id])); go('card.php');
+    attempt('signup', ip()); $u = row('SELECT * FROM users WHERE login = ?', [$id]); sign_in($u); go(after_login($u));
   } catch (PDOException $e) { if ($e->getCode() !== '23000') throw $e; flash('এই নম্বর বা ইমেইলে অ্যাকাউন্ট আছে। লগইন করুন।', true); }
 }
 page_top('ফ্রি অ্যাকাউন্ট খুলুন');

@@ -29,7 +29,7 @@ foreach (rows("SELECT id FROM orders WHERE user_id = ? AND status = 'pending'", 
 if (in_array('approved', $mt ?? [], true)) { flash('পেমেন্ট মিলেছে, প্রিমিয়াম চালু হয়েছে।'); go('account.php'); }
 $q = quota($u); $orders = rows('SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC LIMIT 10', [$u['id']]);
 page_top('আমার অ্যাকাউন্ট', $u['name'], 'account'); if (shop_allowed($u)): ?>
-<section class="quota"><p><b>QR প্রিন্ট অর্ডার</b><br>গ্রাহক QR স্ক্যান করে ফাইল পাঠাবেন, আপনি এখানে পাবেন।</p><p><a class="btn main" href="shop.php">আমার দোকান</a></p></section><?php endif ?>
+<section class="quota"><p><b>QR প্রিন্ট অর্ডার</b><br>গ্রাহক QR স্ক্যান করে ফাইল পাঠাবেন, আপনি এখানে পাবেন।</p><p><a class="btn main" href="<?= my_shop($u) ? 'shop-home.php">আমার দোকান' : 'qr-order.php">দোকানের QR বানান' ?></a></p></section><?php endif ?>
 <section class="quota"><p class="big"><?= $q['left'] === null ? 'সীমা নেই' : bn($q['left']) ?></p><p><?= $q['left'] === null ? 'যত খুশি কার্ড বানাতে পারবেন' : 'টি কার্ড বাকি' ?><?php if (is_premium($u)): ?><br><b>প্রিমিয়াম<?= $u['plan_name'] ? ' (' . e($u['plan_name']) . ')' : '' ?></b>, মেয়াদ <?= day($u['premium_until']) ?><?php endif ?></p></section>
 <?php if ($on && $u['role'] !== 'admin'): ?><section><h2><?= is_premium($u) ? 'মেয়াদ বাড়ান' : 'প্রিমিয়াম নিন' ?></h2>
 <?php if (!$plans || !$pay): ?><p>প্রিমিয়াম নিতে<?= setting('contact') ? ' যোগাযোগ করুন: ' . e(setting('contact')) : ' সাইটের অ্যাডমিনকে জানান' ?>।</p><?php else: ?>

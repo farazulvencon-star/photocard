@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   else {
     $u = row('SELECT * FROM users WHERE login = ?', [$id]);
     $ok = password_verify($pass, $u['pass'] ?? '$2y$10$QBKzd0xUzjGa4grTv51di.4jcgF1negXpVh7BXWI/mQmqCbnnU8KC');
-    if ($u && $ok && $u['status'] === 'active') { sign_in($u); go($u['role'] === 'admin' ? 'admin/' : 'card.php'); }
+    if ($u && $ok && $u['status'] === 'active') { sign_in($u); go(after_login($u)); }
     if ($u && $ok) flash('এই অ্যাকাউন্ট বন্ধ আছে।' . (setting('contact') ? ' যোগাযোগ: ' . setting('contact') : ''), true);
     else { attempt('login', $id . '|' . ip()); attempt('loginall', $id); attempt('loginip', ip()); flash('নম্বর/ইমেইল বা পাসওয়ার্ড মেলেনি।', true); }
   }

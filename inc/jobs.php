@@ -20,6 +20,36 @@ function price_file(array $P, array $f) {
 function price_extras(array $P, $x): array { $o = []; if (is_array($x)) foreach ($x as $id => $n) { $n = (int)$n; if ($n > 0 && $n <= 999 && isset($P['extra'][(int)$id])) $o[] = ['name' => $P['extra'][(int)$id][0], 'n' => $n, 'unit' => $P['extra'][(int)$id][1], 'price' => $n * $P['extra'][(int)$id][1]]; } return $o; }
 function sum_job(array $files, array $ex): int { return (int)min(4000000000, array_sum(array_column($files, 'price')) + array_sum(array_column($ex, 'price'))); }
 
+/* একটি ফাইলের নিয়ম এক লাইনে, অডিটের জন্য */
+function terms(array $f): string { $n = page_range((string)$f['page_range'], max(1, (int)$f['pages']))[1] ?? 1; $q = max(1, $n * (int)$f['copies']); return bn($f['pages']) . ' পাতা' . ($f['page_range'] !== '' ? ' (ছাপা ' . bn($f['page_range']) . ')' : '') . ', ' . bn($f['copies']) . ' কপি, ' . (PAPERS[$f['paper']][0] ?? $f['paper']) . ' ' . ($f['color'] === 'bw' ? 'সাদা-কালো' : 'রঙিন') . ($f['duplex'] ? ' দুই পিঠে' : '') . ', একক ' . money((int)round($f['price'] / $q)) . ', দাম ' . money((int)$f['price']); }
+
+/* ভুল লিংক খোঁজা ঠেকানো: ১০ মিনিটে ৩০টি ভুলের পর ওই সংযোগ কিছুক্ষণ অচেনা কোনো লিংকই খুলতে পারে না (ঠিক হোক বা ভুল, উত্তর একই)।
+   যে ব্রাউজারে টোকেন পেজ আগে খোলা হয়েছে সেটি চলতে থাকে, কারণ দোকানের Wi-Fi-তে সবার IP এক */
+function link_wait(string $l): bool { return !isset($_SESSION['links'][$l]) && tried('link', ip(), 600) >= 30; }
+function link_seen(string $l): void { if (isset($_SESSION['links'][$l])) return; $_SESSION['links'][$l] = 1; if (count($_SESSION['links']) > 40) array_shift($_SESSION['links']); }
+/* লিংক দিয়ে অর্ডার; ভুল হলে গোনে। false মানে এখন আটকানো */
+function job_by_link(string $l) { if (link_wait($l)) return false; $j = preg_match('/^[0-9a-f]{32}$/', $l) ? row('SELECT * FROM jobs WHERE link = ?', [$l]) : null; if ($j) link_seen($l); else attempt('link', ip()); return $j; }
+function browser_id(): string { if (empty($_SESSION['bid'])) $_SESSION['bid'] = bin2hex(random_bytes(16)); return sha1($_SESSION['bid']); }
+/* ৩০ মিনিটের মধ্যে একই ফাইল ও একই নিয়মের আগের অর্ডার, একই ব্রাউজার বা একই মোবাইল থেকে */
+function same_order(array $j): ?array {
+  $sig = fn(int $id) => implode('|', array_map(fn($f) => "$f[hash]:$f[paper]:$f[color]:$f[copies]:$f[page_range]:$f[duplex]", rows('SELECT * FROM job_files WHERE job_id = ? ORDER BY hash, id', [$id]))); $me = $sig((int)$j['id']);
+  foreach (rows("SELECT * FROM jobs WHERE tenant_id = ? AND id <> ? AND status NOT IN ('draft', 'cancelled') AND created_at > ? AND (browser = ? OR (phone <> '' AND phone = ?)) ORDER BY id DESC LIMIT 20", [$j['tenant_id'], $j['id'], ago(1800), $j['browser'], $j['phone']]) as $o) if ($o['extras'] === $j['extras'] && $sig((int)$o['id']) === $me) return $o; return null;
+}
+
+// ---------- দাম বাড়লে গ্রাহকের সম্মতি ----------
+function ask_of(array $j): ?array { $a = json_decode((string)($j['ask'] ?? ''), true); return is_array($a) && isset($a['files'], $a['total']) ? $a : null; }
+/* ফাইলের নতুন নিয়ম বসিয়ে মোট ও টাকার অবস্থা ঠিক করে। ডাকতে হবে tx-এর ভেতর, jobs সারি আটকে */
+function apply_terms(array $j, array $files): int {
+  foreach ($files as $id => $r) q('UPDATE job_files SET pages = ?, paper = ?, color = ?, copies = ?, page_range = ?, duplex = ?, price = ? WHERE id = ? AND job_id = ?', [$r['pages'], $r['paper'], $r['color'], $r['copies'], $r['range'], $r['duplex'], $r['price'], $id, $j['id']]);
+  $sum = sum_job(rows('SELECT price FROM job_files WHERE job_id = ?', [$j['id']]), json_decode((string)$j['extras'], true) ?: []); $p = (int)$j['paid'];
+  q('UPDATE jobs SET total = ?, pay = ?, ask = NULL, updated_at = ? WHERE id = ?', [$sum, $p <= 0 ? ($j['pay'] === 'due' ? 'due' : 'unpaid') : ($p < $sum ? 'due' : ($j['pay'] === 'due' ? 'cash' : $j['pay'])), now(), $j['id']]); return $sum;
+}
+/* সম্মতি: $who 'agreed' গ্রাহক, 'agreed_shop' কাউন্টারে */
+function agree(array $j, int $total, string $who, ?int $uid): bool {
+  $ok = tx(function () use ($j, $total) { $c = row('SELECT * FROM jobs WHERE id = ? FOR UPDATE', [$j['id']]); $a = ask_of($c); if (!$a || (int)$a['total'] !== $total || in_array($c['status'], ['done', 'cancelled'], true)) return false; apply_terms($c, $a['files']); return true; });
+  if ($ok) { audit((int)$j['tenant_id'], $who, (int)$j['id'], null, $uid, money((int)$j['total']) . ' → ' . money($total)); bump((int)$j['tenant_id']); } return $ok;
+}
+
 // ---------- গ্রাহকের দিক ----------
 function order_api(string $do): array {
   if (!shop_on()) return ['ok' => false, 'why' => 'off'];
@@ -34,11 +64,11 @@ function order_api(string $do): array {
     $mb = max(1, (int)setting('shop_file_mb')); foreach ($F as $i => $f) { $s = (int)($f['size'] ?? 0); if ($s < 1 || $s > $mb * 1048576) return ['ok' => false, 'why' => 'size', 'at' => $i, 'max' => $mb]; if (!isset(FILE_KINDS[(string)($f['ext'] ?? '')])) return ['ok' => false, 'why' => 'type', 'at' => $i]; }
     $used = (int)val('SELECT COALESCE(SUM(size), 0) FROM job_files WHERE tenant_id = ? AND deleted_at IS NULL', [$t['id']]); if ($used + array_sum(array_map(fn($f) => (int)$f['size'], $F)) > max(1, (int)setting('shop_space_mb')) * 1048576) return ['ok' => false, 'why' => 'space'];
     attempt('order', ip()); attempt('order', 't' . $t['id']); $link = bin2hex(random_bytes(16));
-    $ids = tx(function () use ($t, $link, $sum, $name, $ph, $ex, $F, $O) { q('INSERT INTO jobs (tenant_id, link, total, customer, phone, note, extras, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [$t['id'], $link, $sum, $name, (string)$ph, post('note', 300), json_encode($ex, JSON_UNESCAPED_UNICODE), now(), now()]); $jid = (int)db()->lastInsertId(); $ids = [];
+    $ids = tx(function () use ($t, $link, $sum, $name, $ph, $ex, $F, $O) { q('INSERT INTO jobs (tenant_id, link, total, customer, phone, note, extras, browser, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$t['id'], $link, $sum, $name, (string)$ph, post('note', 300), json_encode($ex, JSON_UNESCAPED_UNICODE), browser_id(), now(), now()]); $jid = (int)db()->lastInsertId(); $ids = [];
       foreach ($F as $i => $f) { $r = $O[$i]; $n = preg_replace('/[\x00-\x1f\x7f<>:"\/\\\\|?*]+/u', ' ', mb_substr((string)($f['name'] ?? 'file'), 0, 110)) ?? 'file'; q('INSERT INTO job_files (tenant_id, job_id, name, ext, size, parts, disk, pages, paper, color, copies, page_range, duplex, price, delete_after, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$t['id'], $jid, trim($n) ?: 'file', $f['ext'], (int)$f['size'], (int)ceil((int)$f['size'] / PART), bin2hex(random_bytes(16)), $r['pages'], $r['paper'], $r['color'], $r['copies'], $r['range'], $r['duplex'], $r['price'], date('Y-m-d H:i:s', time() + 7200), now()]); $ids[] = (int)db()->lastInsertId(); } return $ids; });
-    return ['ok' => true, 'link' => $link, 'files' => $ids, 'part' => PART, 'total' => $sum];
+    link_seen($link); return ['ok' => true, 'link' => $link, 'files' => $ids, 'part' => PART, 'total' => $sum];
   }
-  $j = row('SELECT * FROM jobs WHERE link = ?', [post('link', 32)]); if (!$j) return ['ok' => false, 'why' => 'gone']; $tid = (int)$j['tenant_id'];
+  $j = job_by_link(post('link', 32)); if ($j === false) return ['ok' => false, 'why' => 'many']; if (!$j) return ['ok' => false, 'why' => 'gone']; $tid = (int)$j['tenant_id'];
   if ($do === 'order_part') {
     if ($j['status'] !== 'draft') return ['ok' => false, 'why' => 'gone']; $f = row('SELECT * FROM job_files WHERE id = ? AND job_id = ? AND deleted_at IS NULL', [(int)post('file'), $j['id']]); $n = (int)post('n'); $up = $_FILES['part'] ?? null;
     if (!$f || $n < 0 || $n >= (int)$f['parts'] || !is_array($up) || ($up['error'] ?? 1) !== 0 || !is_uploaded_file($up['tmp_name'])) return ['ok' => false, 'why' => 'part']; $want = $n === (int)$f['parts'] - 1 ? (int)$f['size'] - PART * $n : PART;
@@ -46,17 +76,20 @@ function order_api(string $do): array {
   }
   if ($do === 'order_done') {
     if ($j['status'] !== 'draft') return ['ok' => $j['token'] !== null, 'token' => (int)$j['token'], 'why' => 'gone']; $t = row('SELECT * FROM tenants WHERE id = ?', [$tid]); if (!$t['open']) return ['ok' => false, 'why' => 'closed']; $P = prices_of($tid); $F = rows('SELECT * FROM job_files WHERE job_id = ? ORDER BY id', [$j['id']]); $R = [];
-    foreach ($F as $i => $f) { if (!$f['ok']) { $b = get_all($f); if ($b === null || strlen($b) !== (int)$f['size']) return ['ok' => false, 'why' => 'part', 'at' => $i]; [$ok, $n] = inspect($b, $f['ext']); unset($b); if (!$ok) { drop_file($f, 'bad'); audit($tid, 'refused', (int)$j['id'], (int)$f['id'], null, $f['name']); return ['ok' => false, 'why' => 'type', 'at' => $i]; }
-        if ($n > 0 && $n !== (int)$f['pages']) $f['pages'] = $n; if ($n > MAX_PAGES) return ['ok' => false, 'why' => 'range', 'at' => $i]; q('UPDATE job_files SET ok = 1, counted = ?, pages = ? WHERE id = ?', [$n > 0 ? 1 : 0, $f['pages'], $f['id']]); }
+    foreach ($F as $i => $f) { if (!$f['ok']) { $b = get_all($f); if ($b === null || strlen($b) !== (int)$f['size']) return ['ok' => false, 'why' => 'part', 'at' => $i]; [$ok, $n] = inspect($b, $f['ext']); $h = hash('sha256', $b); unset($b); if (!$ok) { drop_file($f, 'bad'); audit($tid, 'refused', (int)$j['id'], (int)$f['id'], null, $f['name']); return ['ok' => false, 'why' => 'type', 'at' => $i]; }
+        if ($n > 0 && $n !== (int)$f['pages']) $f['pages'] = $n; if ($n > MAX_PAGES) return ['ok' => false, 'why' => 'range', 'at' => $i]; q('UPDATE job_files SET ok = 1, counted = ?, pages = ?, hash = ? WHERE id = ?', [$n > 0 ? 1 : 0, $f['pages'], $h, $f['id']]); }
       $r = price_file($P, ['range' => $f['page_range']] + $f); if (is_string($r)) return ['ok' => false, 'why' => $r, 'at' => $i]; $R[$f['id']] = $r; }
     $sum = sum_job($R, json_decode((string)$j['extras'], true) ?: []); if ($sum !== (int)post('total')) { q('UPDATE jobs SET total = ? WHERE id = ?', [$sum, $j['id']]); return ['ok' => false, 'why' => 'changed', 'total' => $sum, 'pages' => array_values(array_map(fn($r) => $r['pages'], $R))]; }
-    $tok = tx(function () use ($tid, $j, $R, $sum, $t) { $T = row('SELECT token_day, token_no FROM tenants WHERE id = ? FOR UPDATE', [$tid]); if (val('SELECT status FROM jobs WHERE id = ? FOR UPDATE', [$j['id']]) !== 'draft') return (int)val('SELECT token FROM jobs WHERE id = ?', [$j['id']]); $d = date('Y-m-d'); $no = $T['token_day'] === $d ? (int)$T['token_no'] + 1 : 1;
+    if (post('again') !== '1' && ($old = same_order($j))) return ['ok' => false, 'why' => 'dup', 'min' => max(1, (int)round((time() - strtotime($old['created_at'])) / 60))] + ($old['browser'] === browser_id() ? ['token' => (int)$old['token'], 'link' => $old['link']] : []); // অন্যের নম্বর লিখে তার টোকেন দেখা যায় না
+    $tok = tx(function () use ($tid, $j, $R, $sum, $t, $P) { $T = row('SELECT token_day, token_no FROM tenants WHERE id = ? FOR UPDATE', [$tid]); if (val('SELECT status FROM jobs WHERE id = ? FOR UPDATE', [$j['id']]) !== 'draft') return (int)val('SELECT token FROM jobs WHERE id = ?', [$j['id']]); $d = date('Y-m-d'); $no = $T['token_day'] === $d ? (int)$T['token_no'] + 1 : 1;
       q('UPDATE tenants SET token_day = ?, token_no = ?, rev = rev + 1 WHERE id = ?', [$d, $no, $tid]); $del = date('Y-m-d H:i:s', time() + 3600 * (int)opts($t)['keep_wait']); foreach ($R as $id => $r) q('UPDATE job_files SET price = ?, delete_after = ? WHERE id = ?', [$r['price'], $del, $id]);
-      q("UPDATE jobs SET status = 'waiting', token = ?, token_day = ?, total = ?, created_at = ?, updated_at = ? WHERE id = ?", [$no, $d, $sum, now(), now(), $j['id']]); return $no; });
+      q("UPDATE jobs SET status = 'waiting', token = ?, token_day = ?, total = ?, rates = ?, created_at = ?, updated_at = ? WHERE id = ?", [$no, $d, $sum, json_encode($P['print']), now(), now(), $j['id']]); return $no; });
     audit($tid, 'order', (int)$j['id']); return ['ok' => true, 'token' => $tok];
   }
   if ($j['status'] === 'draft') return ['ok' => false, 'why' => 'gone'];
-  if ($do === 'order_cancel') { if (!q("UPDATE jobs SET status = 'cancelled', reason = 'গ্রাহক বাতিল করেছেন', updated_at = ? WHERE id = ? AND status = 'waiting' AND paid = 0", [now(), $j['id']])->rowCount()) return ['ok' => false, 'why' => 'late']; expire_files((int)$j['id'], 0); audit($tid, 'cancelled', (int)$j['id'], null, null, 'গ্রাহক'); bump($tid); sweep(20, (int)$j['id']); return ['ok' => true]; }
+  if ($do === 'order_agree') return ['ok' => agree($j, (int)post('total'), 'agreed', null), 'why' => 'changed'];
+  /* বাতিল: অপেক্ষায় থাকা অর্ডার, বা দাম বাড়ার প্রস্তাবে রাজি না হলে (ছাপা শুরুর আগে) */
+  if ($do === 'order_cancel') { $a = ask_of($j); if (!q("UPDATE jobs SET status = 'cancelled', reason = ?, ask = NULL, updated_at = ? WHERE id = ? AND ((status = 'waiting' AND paid = 0) OR (ask IS NOT NULL AND prints = 0 AND status IN ('waiting', 'approved', 'printing')))", [$a ? 'নতুন দামে রাজি হননি, গ্রাহক বাতিল করেছেন' : 'গ্রাহক বাতিল করেছেন', now(), $j['id']])->rowCount()) return ['ok' => false, 'why' => 'late']; expire_files((int)$j['id'], 0); audit($tid, 'cancelled', (int)$j['id'], null, null, $a ? 'নতুন দাম ' . money((int)$a['total']) . '-তে রাজি হননি' : ''); bump($tid); sweep(20, (int)$j['id']); return ['ok' => true]; }
   if ($do === 'order_trx') { $x = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', en(post('trx', 40)))); if (strlen($x) < 4 || (int)$j['paid'] >= (int)$j['total']) return ['ok' => false, 'why' => 'trx']; q('UPDATE jobs SET pay_note = ?, updated_at = ? WHERE id = ?', [$x, now(), $j['id']]); audit($tid, 'trx', (int)$j['id'], null, null, $x); bump($tid); return ['ok' => true]; }
   return ['ok' => true] + public_job($j);
 }
@@ -64,7 +97,7 @@ function order_api(string $do): array {
 function public_job(array $j): array {
   $w = ['waiting', 'approved', 'printing']; $ahead = in_array($j['status'], $w, true) ? (int)val("SELECT COUNT(*) FROM jobs WHERE tenant_id = ? AND status IN ('waiting', 'approved', 'printing') AND id < ?", [$j['tenant_id'], $j['id']]) : 0;
   $F = rows('SELECT name, pages, paper, color, copies, page_range, price, delete_after, deleted_at FROM job_files WHERE job_id = ? ORDER BY id', [$j['id']]);
-  return ['token' => (int)$j['token'], 'status' => $j['status'], 'reason' => $j['reason'], 'pay' => $j['pay'], 'total' => (int)$j['total'], 'paid' => (int)$j['paid'], 'trx' => $j['pay_note'], 'ahead' => $ahead, 'files' => array_map(fn($f) => ['name' => $f['name'], 'copies' => (int)$f['copies'], 'deleted' => $f['deleted_at'] ? strtotime($f['deleted_at']) : 0, 'until' => strtotime($f['delete_after'])], $F)];
+  $a = ask_of($j); return ['ask' => $a ? ['old' => (int)$j['total'], 'total' => (int)$a['total'], 'why' => (string)$a['why'], 'stop' => (int)$j['prints'] === 0] : null, 'token' => (int)$j['token'], 'status' => $j['status'], 'reason' => $j['reason'], 'pay' => $j['pay'], 'total' => (int)$j['total'], 'paid' => (int)$j['paid'], 'trx' => $j['pay_note'], 'ahead' => $ahead, 'files' => array_map(fn($f) => ['name' => $f['name'], 'copies' => (int)$f['copies'], 'deleted' => $f['deleted_at'] ? strtotime($f['deleted_at']) : 0, 'until' => strtotime($f['delete_after'])], $F)];
 }
 
 // ---------- দোকানদারের দিক ----------
@@ -74,9 +107,9 @@ function shop_api(string $do, array $u): array {
   $j = row("SELECT * FROM jobs WHERE id = ? AND tenant_id = ? AND status <> 'draft'", [(int)post('job'), $tid]); if (!$j) return ['ok' => false, 'why' => 'gone']; $jid = (int)$j['id']; $o = opts($t); $locked = $o['pay_first'] && (int)$j['paid'] < (int)$j['total'];
   if ($do === 'job_get') return ['ok' => true, 'job' => full_job($j)];
   if ($do === 'job_set') {
-    $s = post('to', 10); if (!in_array($s, JOB_NEXT[$j['status']] ?? [], true)) return ['ok' => false, 'why' => 'state']; if ($s === 'printing' && $locked) return ['ok' => false, 'why' => 'pay'];
+    $s = post('to', 10); if (!in_array($s, JOB_NEXT[$j['status']] ?? [], true)) return ['ok' => false, 'why' => 'state']; if (in_array($s, ['printing', 'ready', 'done'], true) && ask_of($j)) return ['ok' => false, 'why' => 'ask']; if ($s === 'printing' && $locked) return ['ok' => false, 'why' => 'pay'];
     if ($s === 'printing' && !val('SELECT 1 FROM job_files WHERE job_id = ? AND deleted_at IS NULL', [$jid])) return ['ok' => false, 'why' => 'nofile'];
-    $re = $s === 'printing' && (int)$j['prints'] > 0; if (!q('UPDATE jobs SET status = ?, reason = ?, prints = prints + ?, ready_at = ?, updated_at = ? WHERE id = ? AND status = ?', [$s, $s === 'cancelled' ? (post('reason', 160) ?: 'দোকান বাতিল করেছে') : '', $s === 'printing' ? 1 : 0, $s === 'ready' ? now() : $j['ready_at'], now(), $jid, $j['status']])->rowCount() && $s !== 'printing') return ['ok' => false, 'why' => 'state'];
+    $re = $s === 'printing' && (int)$j['prints'] > 0; if (!q('UPDATE jobs SET status = ?, ask = ' . ($s === 'cancelled' ? 'NULL' : 'ask') . ', reason = ?, prints = prints + ?, ready_at = ?, updated_at = ? WHERE id = ? AND status = ?', [$s, $s === 'cancelled' ? (post('reason', 160) ?: 'দোকান বাতিল করেছে') : '', $s === 'printing' ? 1 : 0, $s === 'ready' ? now() : $j['ready_at'], now(), $jid, $j['status']])->rowCount() && $s !== 'printing') return ['ok' => false, 'why' => 'state'];
     if ($s === 'ready') expire_files($jid, 3600 * (int)$o['keep_done']); if ($s === 'cancelled') { expire_files($jid, 0); sweep(20, $jid); } audit($tid, $re ? 'reprint' : $s, $jid, null, (int)$u['id'], $s === 'cancelled' ? post('reason', 160) : ''); bump($tid); return ['ok' => true, 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))];
   }
   if ($do === 'job_pay') {
@@ -92,14 +125,22 @@ function shop_api(string $do, array $u): array {
   }
   if ($do === 'job_fix') { // ফাইলের নিয়ম বদলালে দাম সার্ভার আবার হিসাব করে
     if (in_array($j['status'], ['done', 'cancelled'], true)) return ['ok' => false, 'why' => 'state']; $f = row('SELECT * FROM job_files WHERE id = ? AND job_id = ?', [(int)post('file'), $jid]); $d = json_decode(raw_post('data'), true); if (!$f || !is_array($d)) return ['ok' => false, 'why' => 'gone']; if ($f['counted']) $d['pages'] = $f['pages'];
-    $r = price_file(prices_of($tid), $d); if (is_string($r)) return ['ok' => false, 'why' => $r]; tx(function () use ($r, $f, $jid, $j) { q('UPDATE job_files SET pages = ?, paper = ?, color = ?, copies = ?, page_range = ?, duplex = ?, price = ? WHERE id = ?', [$r['pages'], $r['paper'], $r['color'], $r['copies'], $r['range'], $r['duplex'], $r['price'], $f['id']]);
-      $sum = sum_job(rows('SELECT price FROM job_files WHERE job_id = ?', [$jid]), json_decode((string)$j['extras'], true) ?: []); $p = (int)$j['paid']; q('UPDATE jobs SET total = ?, pay = ?, updated_at = ? WHERE id = ?', [$sum, $p <= 0 ? ($j['pay'] === 'due' ? 'due' : 'unpaid') : ($p < $sum ? 'due' : ($j['pay'] === 'due' ? 'cash' : $j['pay'])), now(), $jid]); });
-    audit($tid, 'edit', $jid, (int)$f['id'], (int)$u['id'], money((int)$j['total']) . ' → ' . money((int)val('SELECT total FROM jobs WHERE id = ?', [$jid]))); bump($tid); return ['ok' => true, 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))];
+    // একক দাম: অর্ডারের সময়ের দামই ধরা হয়। এখনকার দাম শুধু দোকানদার জেনেশুনে বাছলে, বা তখনকার দাম জানা না থাকলে তাঁকে জানিয়ে
+    $now = prices_of($tid); $rates = json_decode((string)$j['rates'], true); $p = (string)($d['paper'] ?? ''); $c = (string)($d['color'] ?? ''); $uNow = $now['print'][$p][$c] ?? null; $uOld = is_array($rates) ? ($rates[$p][$c] ?? null) : null;
+    if ($uOld === null && !is_array($rates) && $p === $f['paper'] && $c === $f['color']) { $n0 = page_range($f['page_range'], (int)$f['pages'])[1] ?? 1; $uOld = (int)round($f['price'] / max(1, $n0 * (int)$f['copies'])); }
+    $unit = ($d['rate'] ?? '') === 'now' ? $uNow : ($uOld ?? $uNow); if ($unit === null) return ['ok' => false, 'why' => 'price']; if ($unit !== $uOld && empty($d['sure'])) return ['ok' => false, 'why' => 'newprice', 'old' => $uOld, 'now' => $unit];
+    $r = price_file(['print' => [$p => [$c => (int)$unit]]], $d); if (is_string($r)) return ['ok' => false, 'why' => $r]; $note = mb_substr(trim((string)($d['why'] ?? '')), 0, 160); $to = ['pages' => $r['pages'], 'copies' => $r['copies'], 'paper' => $r['paper'], 'color' => $r['color'], 'page_range' => $r['range'], 'duplex' => $r['duplex'], 'price' => $r['price']];
+    $res = tx(function () use ($r, $f, $jid, $note, $to) { $c = row('SELECT * FROM jobs WHERE id = ? FOR UPDATE', [$jid]); if (in_array($c['status'], ['done', 'cancelled'], true)) return null; $a = ask_of($c); $ch = $a['files'] ?? []; $ch[$f['id']] = $r; $old = (int)$c['total']; $F = []; foreach (rows('SELECT id, price FROM job_files WHERE job_id = ?', [$jid]) as $x) $F[] = ['price' => $ch[$x['id']]['price'] ?? (int)$x['price']];
+      $sum = sum_job($F, json_decode((string)$c['extras'], true) ?: []); if ($sum <= $old) { apply_terms($c, $ch); return [$old, $sum, false]; }
+      $why = $note !== '' ? $note : 'ফাইল মিলিয়ে দেখা গেছে: ' . terms($to); q('UPDATE jobs SET ask = ?, updated_at = ? WHERE id = ?', [json_encode(['files' => $ch, 'total' => $sum, 'why' => $why, 'at' => now()], JSON_UNESCAPED_UNICODE), now(), $jid]); return [$old, $sum, true]; });
+    if (!$res) return ['ok' => false, 'why' => 'state']; audit($tid, $res[2] ? 'ask' : 'edit', $jid, (int)$f['id'], (int)$u['id'], 'আগে: ' . terms($f) . '; পরে: ' . terms($to) . '; মোট ' . money($res[0]) . ' → ' . money($res[1]) . ($note !== '' ? "; কারণ: $note" : '')); bump($tid); return ['ok' => true, 'asked' => $res[2], 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))];
   }
+  if ($do === 'job_agree') { if (setting('shop_counter') !== '1') return ['ok' => false, 'why' => 'counter']; $a = ask_of($j); if (!$a || !agree($j, (int)post('total'), 'agreed_shop', (int)$u['id'])) return ['ok' => false, 'why' => 'state']; return ['ok' => true, 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))]; }
+  if ($do === 'job_unask') { if (!q('UPDATE jobs SET ask = NULL, updated_at = ? WHERE id = ? AND ask IS NOT NULL', [now(), $jid])->rowCount()) return ['ok' => false, 'why' => 'state']; audit($tid, 'unask', $jid, null, (int)$u['id'], 'আগের দামই থাকল ' . money((int)$j['total'])); bump($tid); return ['ok' => true, 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))]; }
   if ($do === 'job_wipe') { expire_files($jid, 0); sweep(30, $jid, (int)$u['id']); bump($tid); return ['ok' => true, 'job' => full_job(row('SELECT * FROM jobs WHERE id = ?', [$jid]))]; }
   return ['ok' => false, 'why' => 'method'];
 }
-function brief(array $j): array { return ['id' => (int)$j['id'], 'token' => (int)$j['token'], 'day' => $j['token_day'], 'status' => $j['status'], 'pay' => $j['pay'], 'total' => (int)$j['total'], 'paid' => (int)$j['paid'], 'customer' => $j['customer'], 'at' => strtotime($j['created_at']), 'trx' => $j['pay_note'] !== '', 'files' => (int)($j['nf'] ?? 0), 'live' => (int)($j['nl'] ?? 0)]; }
+function brief(array $j): array { return ['id' => (int)$j['id'], 'token' => (int)$j['token'], 'day' => $j['token_day'], 'status' => $j['status'], 'pay' => $j['pay'], 'total' => (int)$j['total'], 'paid' => (int)$j['paid'], 'customer' => $j['customer'], 'at' => strtotime($j['created_at']), 'trx' => $j['pay_note'] !== '', 'ask' => ask_of($j)['total'] ?? 0, 'files' => (int)($j['nf'] ?? 0), 'live' => (int)($j['nl'] ?? 0)]; }
 function queue_of(int $tid, string $day): array {
   $c = '(SELECT COUNT(*) FROM job_files f WHERE f.job_id = j.id) nf, (SELECT COUNT(*) FROM job_files f WHERE f.job_id = j.id AND f.deleted_at IS NULL) nl'; $d = preg_match('/^\d{4}-\d\d-\d\d$/', $day) ? $day : date('Y-m-d');
   $open = rows("SELECT j.*, $c FROM jobs j WHERE j.tenant_id = ? AND j.status IN ('waiting', 'approved', 'printing', 'ready') ORDER BY j.id LIMIT 300", [$tid]); $end = rows("SELECT j.*, $c FROM jobs j WHERE j.tenant_id = ? AND j.status IN ('done', 'cancelled') AND j.token_day = ? ORDER BY j.id DESC LIMIT 300", [$tid, $d]);
@@ -109,7 +150,7 @@ function queue_of(int $tid, string $day): array {
 }
 function full_job(array $j): array {
   $F = rows('SELECT * FROM job_files WHERE job_id = ? ORDER BY id', [$j['id']]); $j['nf'] = count($F); $j['nl'] = count(array_filter($F, fn($f) => !$f['deleted_at']));
-  return brief($j) + ['link' => $j['link'], 'phone' => $j['phone'], 'note' => $j['note'], 'payNote' => $j['pay_note'], 'reason' => $j['reason'], 'prints' => (int)$j['prints'], 'extras' => json_decode((string)$j['extras'], true) ?: [], 'items' => array_map(fn($f) => ['id' => (int)$f['id'], 'name' => $f['name'], 'ext' => $f['ext'], 'size' => (int)$f['size'], 'pages' => (int)$f['pages'], 'counted' => (int)$f['counted'], 'paper' => $f['paper'], 'color' => $f['color'], 'copies' => (int)$f['copies'], 'range' => $f['page_range'], 'duplex' => (int)$f['duplex'], 'price' => (int)$f['price'], 'until' => strtotime($f['delete_after']), 'deleted' => $f['deleted_at'] ? strtotime($f['deleted_at']) : 0], $F),
+  return brief($j) + ['askWhy' => ask_of($j)['why'] ?? '', 'askFiles' => array_keys(ask_of($j)['files'] ?? []), 'rates' => json_decode((string)$j['rates'], true), 'link' => $j['link'], 'phone' => $j['phone'], 'note' => $j['note'], 'payNote' => $j['pay_note'], 'reason' => $j['reason'], 'prints' => (int)$j['prints'], 'extras' => json_decode((string)$j['extras'], true) ?: [], 'items' => array_map(fn($f) => ['id' => (int)$f['id'], 'name' => $f['name'], 'ext' => $f['ext'], 'size' => (int)$f['size'], 'pages' => (int)$f['pages'], 'counted' => (int)$f['counted'], 'paper' => $f['paper'], 'color' => $f['color'], 'copies' => (int)$f['copies'], 'range' => $f['page_range'], 'duplex' => (int)$f['duplex'], 'price' => (int)$f['price'], 'until' => strtotime($f['delete_after']), 'deleted' => $f['deleted_at'] ? strtotime($f['deleted_at']) : 0], $F),
     'log' => array_map(fn($a) => ['act' => $a['action'], 'info' => $a['info'], 'who' => $a['who'], 'at' => strtotime($a['created_at']), 'file' => (int)$a['file_id']], rows('SELECT a.*, u.name who FROM audit_logs a LEFT JOIN users u ON u.id = a.user_id WHERE a.job_id = ? ORDER BY a.id DESC LIMIT 60', [$j['id']]))];
 }
 
@@ -121,9 +162,10 @@ function sweep(int $max = 500, int $job = 0, ?int $uid = null): int {
 }
 function soft_sweep(): void { $f = store_dir() . '/swept'; if (@filemtime($f) > time() - 300) return; @touch($f); sweep(40); }
 /* cron: মেয়াদ শেষের ফাইল, অসম্পূর্ণ অর্ডার, মালিকহীন ফাইল ও পুরোনো ব্যক্তিগত তথ্য */
-function clean_all(): array {
+/* $who: 'cron' সময়সূচি থেকে, 'manual' অ্যাডমিন হাতে চালালে */
+function clean_all(string $who = 'cron'): array {
   $n = sweep(2000); $d = q("DELETE FROM jobs WHERE status = 'draft' AND created_at < ? AND NOT EXISTS (SELECT 1 FROM job_files f WHERE f.job_id = jobs.id AND f.deleted_at IS NULL)", [ago(10800)])->rowCount(); $o = 0;
   foreach (glob(store_dir() . '/*', GLOB_ONLYDIR) ?: [] as $p) { $b = basename($p); if (preg_match('/^[0-9a-f]{32}$/', $b) && @filemtime($p) < time() - 10800 && !val('SELECT 1 FROM job_files WHERE disk = ? AND deleted_at IS NULL', [$b]) && drop_disk($b)) $o++; }
   $p = q("UPDATE jobs SET customer = '', phone = '', note = '', pay_note = '' WHERE created_at < ? AND status IN ('done', 'cancelled') AND (paid >= total OR status = 'cancelled') AND (customer <> '' OR phone <> '')", [ago(90 * 86400)])->rowCount(); q('DELETE FROM audit_logs WHERE created_at < ?', [ago(365 * 86400)]);
-  @file_put_contents(store_dir() . '/cron', now()); return ['files' => $n, 'drafts' => $d, 'orphans' => $o, 'names' => $p];
+  @file_put_contents(store_dir() . '/' . $who, now()); return ['files' => $n, 'drafts' => $d, 'orphans' => $o, 'names' => $p];
 }

@@ -8,4 +8,4 @@ DROP TABLE IF EXISTS `jobs`;
 DROP TABLE IF EXISTS `shop_prices`;
 DROP TABLE IF EXISTS `tenant_members`;
 DROP TABLE IF EXISTS `tenants`;
-DELETE FROM `settings` WHERE `k` IN ('shop_on', 'shop_rule', 'shop_file_mb', 'shop_files', 'shop_space_mb', 'shop_secret');
+DELETE FROM `settings` WHERE `k` IN ('shop_on', 'shop_rule', 'shop_file_mb', 'shop_files', 'shop_space_mb', 'shop_secret', 'shop_ver', 'shop_counter');

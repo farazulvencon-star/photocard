@@ -1,6 +1,8 @@
 <?php
 /* গ্রাহকের টোকেন ও অর্ডারের অবস্থা: ?j=গোপন লিংক */
-require __DIR__ . '/inc/lib.php'; $l = is_string($_GET['j'] ?? null) ? $_GET['j'] : ''; $j = shop_on() && preg_match('/^[0-9a-f]{32}$/', $l) ? row("SELECT * FROM jobs WHERE link = ? AND status <> 'draft'", [$l]) : null;
+require __DIR__ . '/inc/lib.php'; $l = is_string($_GET['j'] ?? null) ? $_GET['j'] : ''; $j = shop_on() ? job_by_link($l) : null;
+if ($j === false) { http_response_code(429); header('Retry-After: 600'); open_page('কিছুক্ষণ পর চেষ্টা করুন', 'এই ইন্টারনেট সংযোগ থেকে অনেকবার ভুল লিংক খোলা হয়েছে। ১০ মিনিট পর নিজে থেকেই খুলবে।', ''); close_page(); exit; }
+if ($j && $j['status'] === 'draft') $j = null;
 if (!$j) { http_response_code(404); open_page('অর্ডারটি পাওয়া যায়নি', 'লিংকটি ঠিক আছে কি না দেখুন, বা দোকানে টোকেন নম্বর বলুন।', ''); close_page(); exit; }
 $t = row('SELECT * FROM tenants WHERE id = ?', [$j['tenant_id']]); $o = opts($t); $logo = shop_logo($t); head('টোকেন ' . bn($j['token']) . ' | ' . $t['name'], ['shop']); ?>
 <body class="cust"><header class="shead"><?php if ($logo): ?><img src="<?= e($logo) ?>" alt=""><?php endif ?><div><h1><?= e($t['name']) ?></h1><p><?= e($t['address']) ?></p></div><button type="button" id="lang" lang="en">English</button></header>

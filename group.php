@@ -1,6 +1,6 @@
 <?php
 /* একটি বড় টুলের ভেতরের সব কাজ: ?g=বিভাগ */
-require __DIR__ . '/inc/lib.php'; $g = is_string($_GET['g'] ?? null) ? $_GET['g'] : ''; $G = tile_groups(); if (!isset(SUITES[$g], $G[$g])) go('index.php'); [$n, $l] = SUITES[$g];
+require __DIR__ . '/inc/lib.php'; $g = is_string($_GET['g'] ?? null) ? $_GET['g'] : ''; if ($g === 't-edu') $g = 't-make'; $G = tile_groups(); if (!isset(SUITES[$g], $G[$g])) go('index.php'); [$n, $l] = SUITES[$g];
 head($n . ' | ' . setting('site_name'), ['home', 'docs', 'tools'], $l . '।'); ?>
 <body><?php site_header($g === 'card' ? 'photocard' : (strpos($g, 't-') === 0 ? 'tools' : 'docs')) ?><main><section class="wrap ghead"><div><a class="back" href="index.php">সব টুল</a><h1><?= $n ?></h1><p><?= $l ?>। যেটি দরকার সেটিতে চাপ দিন।</p><?php if ($g === 'card'): ?><p class="links2"><a class="ghost" href="templates.php">সব <?= bn(count(live_templates())) ?>টি টেমপ্লেট দেখুন</a></p><?php endif ?></div><img src="<?= v("img/tools/$g.webp") ?>" width="1080" height="660" alt=""></section>
 <section class="wrap gbody g-<?= $g ?>"><div class="tiles"><?php foreach ($G[$g][1] as [$h, $a, $b, $i, $w]) tile($h, $g, $a, $b, $i, $w) ?></div>
